@@ -108,8 +108,11 @@
   @media (max-width: 350px) { .year-head-one .year-group-stats { font-size: 10.5px; } }
   .month-col-track { width: 100%; max-width: 18px; height: 84px; display: flex; align-items: flex-end; background: var(--bg); border-radius: 4px; overflow: hidden; }
   .month-col-fill { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 0; }
-  .fin-card { min-height: 225px; box-sizing: border-box; }
-  .fin-card .month-col-track { height: 125px; }
+  .fin-card { box-sizing: border-box; }
+  /* Samakan geometri dengan grafik Pages Per Week/Day: area plot 104px, inset kiri-kanan 6px, jarak label ke dasar sama */
+  .fin-card .month-chart { padding: 0 6px; }
+  .fin-card .month-col-track { height: 104px; }
+  .fin-card .month-col-label { margin-top: 7px; }
   .month-col-label { font-size: 9.5px; color: var(--text-faint); margin-top: 4px; }
   .pc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .pc-head .year-top5-heading { margin: 0; }
@@ -603,6 +606,37 @@
   .rt-head .book-details-badge { position: static; flex: 0 0 auto; font-size: 12px; font-weight: 600; }
   .rt-head .book-details-badge svg { width: 12px; height: 12px; }
   .rt-gray { box-sizing: border-box; padding: 12px 14px; background: #F5F5F6; border: 1px solid var(--border); border-radius: 10px; }
+
+  /* Reading history: snake of nodes (one node per day) */
+  .snake-wrap { --snake-cell: 92px; --snake-node: 28px; }
+  .snake-summary { font-size: 12.5px; color: var(--text-soft); margin: 0 0 12px; }
+  .snake-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: var(--snake-cell); }
+  .snake-cell { position: relative; display: flex; flex-direction: column; align-items: center; height: var(--snake-cell); padding: 0; margin: 0; border: 0; background: none; font-family: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .snake-node { position: relative; z-index: 2; box-sizing: border-box; width: var(--snake-node); height: var(--snake-node); border-radius: 50%; border: 1px solid var(--accent-text); background-color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; transition: box-shadow 0.12s ease; }
+  .snake-cell.sel .snake-node { box-shadow: 0 0 0 2px #F5F5F6, 0 0 0 3.5px var(--accent-text); font-weight: 700; }
+  .snake-date { margin-top: 6px; font-size: 11.5px; line-height: 15px; color: var(--text-soft); white-space: nowrap; }
+  .snake-pages { font-size: 11.5px; line-height: 15px; font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+  .snake-cell.sel .snake-date { color: var(--text); }
+  .snake-line { position: absolute; z-index: 0; top: calc(var(--snake-node) / 2 - 1px); width: 100%; height: 0; border-top: 2px solid var(--accent-text); opacity: 0.7; pointer-events: none; }
+  .snake-line.to-right { left: 50%; }
+  .snake-line.to-left { right: 50%; }
+  .snake-line.dashed { border-top-style: dashed; }
+  .snake-gap { position: absolute; top: 0; width: 100%; font-size: 10.5px; line-height: 12px; color: var(--text-faint); white-space: nowrap; text-align: center; pointer-events: none; }
+  .snake-gap.to-right { left: 100%; transform: translateX(-50%); }
+  .snake-gap.to-left { right: 100%; transform: translateX(50%); }
+  .snake-gap { width: auto; }
+  .snake-turn { position: absolute; z-index: 0; top: calc(var(--snake-node) / 2 - 1px); height: var(--snake-cell); width: 22px; box-sizing: border-box; border: 2px solid var(--accent-text); opacity: 0.7; pointer-events: none; }
+  .snake-turn.right { left: calc(50% + var(--snake-node) / 2); border-left: none; border-radius: 0 50% 50% 0; }
+  .snake-turn.left { right: calc(50% + var(--snake-node) / 2); border-right: none; border-radius: 50% 0 0 50%; }
+  .snake-turn.dashed { border-style: dashed; }
+  .snake-turn.dashed.right { border-left: none; }
+  .snake-turn.dashed.left { border-right: none; }
+  .snake-turn-gap { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); font-size: 10.5px; line-height: 12px; color: var(--text-faint); white-space: nowrap; pointer-events: none; }
+  .snake-legend { margin: 6px 0 0; font-size: 11px; line-height: 1.45; color: var(--text-faint); }
+  .snake-details { margin-top: 12px; padding-top: 12px; border-top: 1px solid #D4D4D8; }
+  .snake-detail { display: none; }
+  .snake-detail.active { display: block; }
+  .snake-detail .timeline-day-title { margin-bottom: 8px; }
   .rt-gray .timeline-list { margin-bottom: 0; }
   .rt-gray .timeline-empty { margin: 0; }
   .rt-gray .hist-sum-row:last-child { padding-bottom: 0; }
@@ -1505,6 +1539,7 @@ function renderTimelineGroups(rawHistory) {
   const history = normalizeHistoryForDisplay(rawHistory);
   if (!history.length) return `<p class="timeline-empty">No progress recorded yet.</p>`;
   const pad2 = n => String(n).padStart(2, '0');
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const dayGroups = [];
   history.forEach(h => {
     const d = new Date(h.date);
@@ -1515,7 +1550,7 @@ function renderTimelineGroups(rawHistory) {
       const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
       if (!dayGroups.length) dayGroups.firstDay = startOfDay;
       const dayNum = Math.round((startOfDay - dayGroups.firstDay) / 86400000) + 1;
-      group = { dateKey, dayNum, entries: [] };
+      group = { dateKey, dayNum, date: startOfDay, entries: [] };
       dayGroups.push(group);
     }
     group.entries.push(h);
@@ -1526,10 +1561,11 @@ function renderTimelineGroups(rawHistory) {
     const prevPage = gi > 0 ? (Number(dayGroups[gi - 1].entries[dayGroups[gi - 1].entries.length - 1].page) || 0) : 0;
     g.total = lastPage - prevPage;
   });
+
+  // ---- Per-day detail blocks (shown one at a time, below the snake) ----
   let flatIndex = 0;
-  const groupsHtml = dayGroups.map((g, gi) => {
-    const gapDays = gi > 0 ? g.dayNum - dayGroups[gi - 1].dayNum - 1 : 0;
-    const gapHtml = gapDays > 0 ? `<p class="timeline-gap">${gapDays} day${gapDays === 1 ? '' : 's'} without reading</p>` : '';
+  const selectedDay = dayGroups[dayGroups.length - 1].dayNum;
+  const detailsHtml = dayGroups.map(g => {
     const subsHtml = g.entries.map((h, ei) => {
       const idx = flatIndex++;
       const diff = idx > 0 ? (Number(h.page) || 0) - (Number(history[idx - 1].page) || 0) : null;
@@ -1545,13 +1581,57 @@ function renderTimelineGroups(rawHistory) {
         </div>`;
     }).join('');
     const totalHtml = g.total > 0 ? `<span class="timeline-day-date"> · </span><span class="timeline-diff timeline-day-total">+${g.total} page${g.total === 1 ? '' : 's'}</span>` : '';
-    return `${gapHtml}
-      <div class="timeline-day-group">
+    return `
+      <div class="snake-detail${g.dayNum === selectedDay ? ' active' : ''}" data-day="${g.dayNum}">
         <p class="timeline-day-title">Day ${g.dayNum} <span class="timeline-day-date">(${g.dateKey})</span>${totalHtml}</p>
         <div class="timeline-subs">${subsHtml}</div>
       </div>`;
   }).join('');
-  return `<div class="timeline-list">${groupsHtml}</div>`;
+
+  // ---- Snake of nodes: one node per reading day, 4 per row, rows alternate direction ----
+  const COLS = 4;
+  const maxTotal = Math.max(1, ...dayGroups.map(g => g.total));
+  const cellsHtml = dayGroups.map((g, i) => {
+    const row = Math.floor(i / COLS), pos = i % COLS;
+    const rtl = row % 2 === 1;
+    const col = rtl ? COLS - pos : pos + 1;
+    const next = dayGroups[i + 1];
+    const gap = next ? next.dayNum - g.dayNum - 1 : 0;
+    const gapLabel = gap > 0 ? `${gap} day${gap === 1 ? '' : 's'} off` : '';
+    const lastInRow = pos === COLS - 1;
+    let conn = '';
+    if (next && !lastInRow) {
+      conn = `<span class="snake-line ${rtl ? 'to-left' : 'to-right'}${gap > 0 ? ' dashed' : ''}"></span>` +
+             (gapLabel ? `<span class="snake-gap ${rtl ? 'to-left' : 'to-right'}">${gapLabel}</span>` : '');
+    } else if (next && lastInRow) {
+      conn = `<span class="snake-turn ${rtl ? 'left' : 'right'}${gap > 0 ? ' dashed' : ''}"></span>` +
+             (gapLabel ? `<span class="snake-turn-gap">${gapLabel}</span>` : '');
+    }
+    const ratio = Math.max(0, g.total) / maxTotal;
+    const alpha = (0.2 + 0.8 * ratio).toFixed(2);
+    const pages = g.total > 0 ? `+${g.total}` : '0';
+    const dateLabel = `${MONTHS[g.date.getMonth()]} ${g.date.getDate()}`;
+    return `
+      <button type="button" class="snake-cell${g.dayNum === selectedDay ? ' sel' : ''}" data-action="snake-day" data-day="${g.dayNum}" style="grid-column:${col};grid-row:${row + 1}" aria-label="Day ${g.dayNum}, ${dateLabel}, ${pages} pages">
+        ${conn}
+        <span class="snake-node" style="background-image:linear-gradient(rgba(var(--accent-rgb),${alpha}),rgba(var(--accent-rgb),${alpha}))">${g.dayNum}</span>
+        <span class="snake-date">${dateLabel}</span>
+        <span class="snake-pages">${pages}</span>
+      </button>`;
+  }).join('');
+
+  const first = dayGroups[0], last = dayGroups[dayGroups.length - 1];
+  const spanDays = last.dayNum;
+  const fmt = (g, withYear) => `${MONTHS[g.date.getMonth()]} ${g.date.getDate()}${withYear ? ', ' + g.date.getFullYear() : ''}`;
+  const sameYear = first.date.getFullYear() === last.date.getFullYear();
+  const rangeText = first === last ? fmt(first, false) : `${fmt(first, !sameYear)} – ${fmt(last, !sameYear)}`;
+  return `
+    <div class="snake-wrap">
+      <p class="snake-summary">Read ${dayGroups.length} of ${spanDays} day${spanDays === 1 ? '' : 's'} · ${rangeText}</p>
+      <div class="snake-grid">${cellsHtml}</div>
+      <p class="snake-legend">Darker node = more pages that day. Dashed line = days without reading.</p>
+      <div class="snake-details">${detailsHtml}</div>
+    </div>`;
 }
 function getCycleStatusInfo(c) {
   if (c.status === 'done') return { label: 'Finished', key: 'done' };
@@ -4133,7 +4213,7 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
       const drawTrackedLeft = (txt, x, yb, sp) => { ctx.textAlign = 'left'; let xp = x; for (const c2 of txt) { ctx.fillText(c2, xp, yb); xp += ctx.measureText(c2).width + sp; } };
       const yj = pickYearJoke(n);
       ctx.font = '26px "Noto Serif", serif';
-      const jl = getWrappedLines(ctx, yj.text, 960).slice(0, 4);
+      const jl = getWrappedLines(ctx, yj.text, 896).slice(0, 4);
       const jokeTop = 1820 - (46 + jl.length * 44 + 40);
       const facts = buildYearFacts(data, year);
       const items = data.byRating.slice(0, 3);
@@ -4397,6 +4477,27 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
       }
 
       // ----- closing joke + nickname + footer -----
+      // frosted accent panel behind the joke (same look as Month in Pages)
+      {
+        const bx = 60, bw = 960, by = jokeTop + 28, bh = 1830 - by;
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 28); ctx.clip();
+        try {
+          if ('filter' in ctx) {
+            const tmp = document.createElement('canvas'); tmp.width = canvas.width; tmp.height = canvas.height;
+            tmp.getContext('2d').drawImage(canvas, 0, 0);
+            ctx.filter = 'blur(14px)';
+            ctx.drawImage(tmp, 0, 0);
+            ctx.filter = 'none';
+          }
+        } catch (e) { ctx.filter = 'none'; }
+        const accRgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim() || '185, 217, 213';
+        ctx.fillStyle = `rgba(${accRgb}, 0.28)`;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.restore();
+        ctx.strokeStyle = `rgba(${accRgb}, 0.6)`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 28); ctx.stroke();
+      }
       ctx.textAlign = 'center';
       ctx.font = '26px "Noto Serif", serif';
       ctx.fillStyle = INK;
@@ -6397,6 +6498,15 @@ function attachHandlers() {
       el.addEventListener('click', e => { e.stopPropagation(); state.detailTimelineOpen = false; render(); });
     } else if (action === 'open-book-details') {
       el.addEventListener('click', e => { e.stopPropagation(); state.expandedId = id; state.confirmDeleteId = null; state.confirmCancelReadId = null; state.detailTimelineOpen = false; state.expandedTimelineId = null; render(); });
+    } else if (action === 'snake-day') {
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const wrap = el.closest('.snake-wrap');
+        if (!wrap) return;
+        const d = el.getAttribute('data-day');
+        wrap.querySelectorAll('.snake-cell').forEach(c => c.classList.toggle('sel', c === el));
+        wrap.querySelectorAll('.snake-detail').forEach(x => x.classList.toggle('active', x.getAttribute('data-day') === d));
+      });
     } else if (action === 'history-tab') {
       el.addEventListener('click', e => {
         e.stopPropagation();
