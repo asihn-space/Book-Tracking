@@ -5140,30 +5140,29 @@ function generateYearlyBookListCanvas(year, callback) {
     // Used when there are more than 18 finished books; with 18 or fewer the grid solver below
     // (which fills the whole canvas) is still used.
     if (n > 18) {
-      const GRID_COLS = 6, GRID_ROWS = 3, GRID_N = GRID_COLS * GRID_ROWS;
-      const cvW = 129, cvH = 194, cvGapX = 32, rowPitch = 322;
-      const gridLeft = (canvas.width - (GRID_COLS * cvW + (GRID_COLS - 1) * cvGapX)) / 2;
-      const gridTop = 350, listLeft = 64, listRight = canvas.width - 64;
+      const GRID_COLS = 6, GRID_N = 18;
+      const cvW = 120, cvH = 180, gridSpan = 934, rowPitch = 312, gridTop = 338;
+      const cvGapX = (gridSpan - GRID_COLS * cvW) / (GRID_COLS - 1);
+      const gridLeft = (canvas.width - gridSpan) / 2;
+      const listLeft = 64, listRight = canvas.width - 64;
       const topBooks = books.slice(0, GRID_N);
       const restBooks = books.slice(GRID_N);
       const topCovers = await Promise.all(topBooks.map(b => wrapupLoadImage(b.coverUrl)));
 
-      const cvRad = 8;
       topBooks.forEach((b, i) => {
         const col = i % GRID_COLS, row = Math.floor(i / GRID_COLS);
         const x = gridLeft + col * (cvW + cvGapX);
         const y = gridTop + row * rowPitch;
         const img = topCovers[i];
-        // cover
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.22)';
         ctx.shadowBlur = 14;
         ctx.shadowOffsetY = 6;
         ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.roundRect(x, y, cvW, cvH, cvRad); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(x, y, cvW, cvH, 8); ctx.fill();
         ctx.restore();
         ctx.save();
-        ctx.beginPath(); ctx.roundRect(x, y, cvW, cvH, cvRad); ctx.clip();
+        ctx.beginPath(); ctx.roundRect(x, y, cvW, cvH, 8); ctx.clip();
         if (img) {
           const ir = img.width / img.height, cr = cvW / cvH;
           let dw, dh, dx, dy;
@@ -5185,38 +5184,36 @@ function generateYearlyBookListCanvas(year, callback) {
         ctx.restore();
 
         // title (max 2 lines), author, rating - author/rating stay on fixed lines so rows align
-        const mx = x + cvW / 2, textW = cvW + cvGapX - 6;
+        const mx = x + cvW / 2, textW = cvW + cvGapX - 8;
         ctx.textAlign = 'center';
-        ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+        ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
         ctx.fillStyle = '#2c2c2a';
-        const tl = wrapupFitLines(ctx, b.title || 'Untitled', textW, 2);
-        tl.forEach((l, li) => ctx.fillText(l, mx, y + cvH + 34 + li * 24));
-        ctx.font = '500 16px Outfit, sans-serif';
+        wrapupFitLines(ctx, b.title || 'Untitled', textW, 2).forEach((l, li) => ctx.fillText(l, mx, y + cvH + 30 + li * 23));
+        ctx.font = '500 15px Outfit, sans-serif';
         ctx.fillStyle = '#71717A';
-        const al = wrapupFitLines(ctx, b.author || 'Unknown author', textW, 1);
-        ctx.fillText(al[0], mx, y + cvH + 83);
+        ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', textW, 1)[0], mx, y + cvH + 76);
         const rv = Number(b.rating) || 0;
         if (rv > 0) {
           const label = `${rv.toFixed(1)}/10`;
-          ctx.font = '600 16px Outfit, sans-serif';
-          const lw = ctx.measureText(label).width, sr = 8;
+          ctx.font = '600 15px Outfit, sans-serif';
+          const lw = ctx.measureText(label).width, sr = 7.5;
           const startX = mx - (sr * 2 + 6 + lw) / 2;
-          drawStar(startX + sr, y + cvH + 103, sr);
+          drawStar(startX + sr, y + cvH + 93, sr);
           ctx.textAlign = 'left';
           ctx.fillStyle = '#CA8A04';
-          ctx.fillText(label, startX + sr * 2 + 6, y + cvH + 108);
+          ctx.fillText(label, startX + sr * 2 + 6, y + cvH + 98);
           ctx.textAlign = 'center';
         }
       });
 
       // ----- "ALSO FINISHED" divider -----
-      const divY = 1328;
+      const divY = 1284;
       const rest = restBooks.length;
       ctx.font = '600 22px Outfit, sans-serif';
       ctx.fillStyle = accentTxt;
       const divText = `ALSO FINISHED  \u00B7  ${rest}`;
       const divSp = 1.5;
-      const divW = divText.split('').reduce((a, c) => a + ctx.measureText(c).width, 0) + divSp * (divText.length - 1);
+      const divW = divText.split('').reduce((acc, c) => acc + ctx.measureText(c).width, 0) + divSp * (divText.length - 1);
       ctx.save();
       ctx.strokeStyle = accent;
       ctx.lineWidth = 1.5;
@@ -5227,9 +5224,9 @@ function generateYearlyBookListCanvas(year, callback) {
       ctx.restore();
       drawTracked(divText, cx, divY + 8, divSp);
 
-      // ----- compact two-column list (fills the left column first, then the right) -----
-      const listTopY = 1372, listBottom = 1835, MORE_H2 = 40;
-      const BASE_PITCH = 42, MIN_PITCH = 30;
+      // ----- two-line list: title on top, author + rating below; left column first, then right -----
+      const listTopY = 1314, listBottom = 1838, MORE_H2 = 36;
+      const BASE_PITCH = (listBottom - listTopY) / 11, MIN_PITCH = 40;
       let rowsNeeded = Math.ceil(rest / 2);
       let shownRest = rest;
       let pitch = BASE_PITCH;
@@ -5241,58 +5238,40 @@ function generateYearlyBookListCanvas(year, callback) {
           shownRest = Math.min(rest, rowsNeeded * 2);
         }
       }
-      const lsf = pitch / BASE_PITCH;
+      const lsf = Math.min(1, pitch / BASE_PITCH);
       const colGap = 36;
       const colW = (listRight - listLeft - colGap) / 2;
-      const ratingReserve = Math.round(84 * lsf);
-      const titleSz = Math.round(26 * lsf), authSz = Math.round(20 * lsf), rateSz = Math.round(22 * lsf);
+      const titleSz = Math.round(21 * lsf), authSz = Math.round(15 * lsf), rateSz = Math.round(18 * lsf);
       const listShown = restBooks.slice(0, shownRest);
       listShown.forEach((b, i) => {
         const col = i < rowsNeeded ? 0 : 1;
         const row = col === 0 ? i : i - rowsNeeded;
         const x0 = listLeft + col * (colW + colGap);
-        const cy = listTopY + row * pitch + pitch / 2;
-        const lastInCol = (col === 0 ? row === rowsNeeded - 1 : i === listShown.length - 1);
-        const avail = colW - ratingReserve;
-        const gapT = 14 * lsf;
+        const ry = listTopY + row * pitch;
+        const rv = Number(b.rating) || 0;
         ctx.textAlign = 'left';
         ctx.font = `700 ${titleSz}px "Plus Jakarta Sans", sans-serif`;
-        const fullT = b.title || 'Untitled';
-        const twFull = ctx.measureText(fullT).width;
-        ctx.font = `500 ${authSz}px Outfit, sans-serif`;
-        const fullA = b.author || 'Unknown author';
-        const awFull = ctx.measureText(fullA).width;
-        let titleMax, authMax;
-        if (twFull + gapT + awFull <= avail) { titleMax = twFull; authMax = awFull; }
-        else {
-          titleMax = Math.min(twFull, Math.max(avail * 0.55, avail - awFull - gapT));
-          authMax = avail - titleMax - gapT;
-        }
-        ctx.font = `700 ${titleSz}px "Plus Jakarta Sans", sans-serif`;
         ctx.fillStyle = '#2c2c2a';
-        const tTxt = wrapupFitLines(ctx, fullT, titleMax + 0.5, 1)[0];
-        ctx.fillText(tTxt, x0, cy + titleSz * 0.35);
-        const tDrawW = ctx.measureText(tTxt).width;
+        ctx.fillText(wrapupFitLines(ctx, b.title || 'Untitled', colW, 1)[0], x0, ry + 23 * lsf);
         ctx.font = `500 ${authSz}px Outfit, sans-serif`;
         ctx.fillStyle = '#71717A';
-        const aTxt = wrapupFitLines(ctx, fullA, Math.max(40, authMax), 1)[0];
-        ctx.fillText(aTxt, x0 + tDrawW + gapT, cy + authSz * 0.35);
-        const rv = Number(b.rating) || 0;
+        ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', colW - (rv > 0 ? 92 : 0), 1)[0], x0, ry + 40 * lsf);
         if (rv > 0) {
           const label = rv.toFixed(1);
           ctx.font = `600 ${rateSz}px Outfit, sans-serif`;
           ctx.fillStyle = '#CA8A04';
           ctx.textAlign = 'right';
-          ctx.fillText(label, x0 + colW, cy + rateSz * 0.35);
+          ctx.fillText(label, x0 + colW, ry + 40 * lsf);
           const lw = ctx.measureText(label).width;
-          drawStar(x0 + colW - lw - 8 - rateSz * 0.45, cy, rateSz * 0.45);
+          drawStar(x0 + colW - lw - 16, ry + 34.5 * lsf, 7.5 * lsf);
         }
+        const lastInCol = col === 0 ? row === rowsNeeded - 1 : i === listShown.length - 1;
         if (!lastInCol) {
           ctx.save();
-          ctx.strokeStyle = 'rgba(0,0,0,0.07)';
+          ctx.strokeStyle = 'rgba(0,0,0,0.08)';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(x0, cy + pitch / 2); ctx.lineTo(x0 + colW, cy + pitch / 2);
+          ctx.moveTo(x0, ry + pitch - 3); ctx.lineTo(x0 + colW, ry + pitch - 3);
           ctx.stroke();
           ctx.restore();
         }
@@ -5307,7 +5286,7 @@ function generateYearlyBookListCanvas(year, callback) {
       }
       ctx.font = '500 22px Outfit, sans-serif';
       ctx.fillStyle = '#A1A1AA';
-      ctx.fillText('via Book Tracking', cx, 1872);
+      ctx.fillText('via Book Tracking', cx, 1880);
       return callback(canvas);
     }
 
