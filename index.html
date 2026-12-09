@@ -135,6 +135,8 @@
   .pc-area { fill: rgba(var(--accent-rgb), 0.35); stroke: none; }
   .pc-line { fill: none; stroke: var(--accent-text); stroke-width: 1.3; stroke-linejoin: round; }
   .pc-tail { fill: none; stroke: var(--accent-text); stroke-width: 1.3; stroke-dasharray: 3 3; }
+  .pc-mlabels { display: flex; gap: 4px; padding: 0 6px; margin-top: 5px; }
+  .pc-mlabels .month-col-label { margin-top: 0; }
   .pc-mlabel { font-size: 9.5px; fill: var(--text-faint); text-anchor: middle; }
   .pc-peak { fill: var(--accent-text); }
   .pc-peaklabel { font-size: 10px; font-weight: 600; fill: var(--accent-text); }
@@ -2517,9 +2519,19 @@ function renderPagesCurve(year) {
   const ref = Math.max(max, lyMax);
   const step = mode === 'week' ? 50 : mode === 'day' ? 10 : (ref < 1000 ? 100 : ref < 5000 ? 500 : 1000);
   const yMax = Math.max(step, Math.ceil(ref / step) * step);
-  const W = Math.max(280, Math.min(window.innerWidth || 380, 640) - 64), H = 150;
+  const W = Math.max(280, Math.min(window.innerWidth || 380, 640) - 64), H = zoom === null ? 130 : 150;
   const L = 6, R = 6, T = 24, B = 128, pw = W - L - R;
-  const X = c => L + pw * c / Math.max(1, axisN - 1);
+  // Tampilan setahun: tiap bulan menempati slot yang sama persis dengan kolom batang Finishes by Month
+  // (12 kolom flex, gap 4px, inset kiri-kanan 6px). Mode zoom per bulan tetap linear per hari.
+  const slotMode = zoom === null;
+  const P = (pw + 4) / 12;
+  const XM = (c, starts, lens) => {
+    let m = 11;
+    for (let k = 0; k < 12; k++) { if (c < starts[k] + lens[k]) { m = k; break; } }
+    return (L - 2) + P * (m + (c - starts[m] + 0.5) / lens[m]);
+  };
+  const X = slotMode ? (c => XM(c, mStart, mLens)) : (c => L + pw * c / Math.max(1, axisN - 1));
+  const Xly = slotMode && prevData ? (c => XM(c, pcMonthStarts(prevData.isLeap), pcMonthLens(prevData.isLeap))) : X;
   const Y = v => B - (B - T) * v / yMax;
   const solidEnd = inProgress ? n - 1 : n;
   let path = '';
@@ -2535,16 +2547,17 @@ function renderPagesCurve(year) {
   let lyLine = '';
   if (showLy) {
     let lp2 = '';
-    lyPts.forEach((q, i) => { lp2 += `${i ? 'L' : 'M'}${X(q.c).toFixed(1)} ${Y(q.v).toFixed(1)}`; });
+    lyPts.forEach((q, i) => { lp2 += `${i ? 'L' : 'M'}${Xly(q.c).toFixed(1)} ${Y(q.v).toFixed(1)}`; });
     lyLine = `<path class="pc-ly-line" d="${lp2}"/>`;
   }
-  let axisLabels = '';
+  let axisLabels = '', htmlLabels = '';
   if (zoom === null) {
-    axisLabels = PC_MONTHS.map((nm, i) => {
-      const x = X(mStart[i] + mLens[i] / 2);
+    htmlLabels = `<div class="pc-mlabels">${PC_MONTHS.map((nm, i) => {
       const tappable = !isTotal && mStart[i] <= data.lastIdx;
-      return `<g class="${tappable ? 'pc-tap' : ''}"${tappable ? ` data-action="pc-zoom" data-month="${i}"` : ''}><rect x="${(x - 14).toFixed(1)}" y="132" width="28" height="18" fill="transparent"/><text class="pc-mlabel" x="${x.toFixed(1)}" y="145">${nm}</text></g>`;
-    }).join('');
+      return tappable
+        ? `<button type="button" class="month-col" data-action="pc-zoom" data-month="${i}"><span class="month-col-label">${nm}</span></button>`
+        : `<div class="month-col"><span class="month-col-label">${nm}</span></div>`;
+    }).join('')}</div>`;
   } else {
     const dim = mLens[zoom];
     const ticks = [1, 5, 10, 15, 20, 25];
@@ -2567,7 +2580,7 @@ function renderPagesCurve(year) {
     best = hasData ? `Best ${mode === 'week' ? 'Week' : 'Day'} · ${pts[mi].lab} · ${pcPagesText(max)}` : 'No Pages Logged';
     bestSub = hasData ? pts[mi].sub : '';
   }
-  pagesCurveCtx = { pts, lyPts, showLy, mode, W, L, pw, axisN, B, T, yMax, best, bestSub };
+  pagesCurveCtx = { pts, lyPts, showLy, mode, W, L, pw, axisN, B, T, yMax, best, bestSub, X };
   const headRight = zoom !== null
     ? `<button type="button" class="pc-zoom-chip" data-action="pc-unzoom" aria-label="Back to full year">${PC_MONTHS[zoom]} ✕</button>`
     : `<div class="pc-toggle">
@@ -2593,6 +2606,7 @@ function renderPagesCurve(year) {
         <line class="pc-cur" y1="6" y2="${B}" style="display:none"/>
         <circle class="pc-dot" r="3.5" style="display:none"/>
       </svg>
+      ${htmlLabels}
       ${lyBtn}
     </div>`;
 }
@@ -2610,11 +2624,10 @@ function pcBind(svg) {
     if (e.target && e.target.closest && e.target.closest('.pc-tap')) return;
     const rect = svg.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width * c.W;
-    const t = (x - c.L) / c.pw * Math.max(1, c.axisN - 1);
     let bi = 0, bd = Infinity;
-    c.pts.forEach((q, i) => { const dd = Math.abs(q.c - t); if (dd < bd) { bd = dd; bi = i; } });
+    c.pts.forEach((q, i) => { const dd = Math.abs(c.X(q.c) - x); if (dd < bd) { bd = dd; bi = i; } });
     const q = c.pts[bi];
-    const cx = c.L + c.pw * q.c / Math.max(1, c.axisN - 1);
+    const cx = c.X(q.c);
     const cy = c.B - (c.B - c.T) * q.v / c.yMax;
     const cur = svg.querySelector('.pc-cur'), dot = svg.querySelector('.pc-dot');
     cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); cur.style.display = '';
@@ -5123,78 +5136,330 @@ function generateYearlyBookListCanvas(year, callback) {
       return callback(canvas);
     }
 
-    // ----- layout: 2 columns, switches to 3 when there are many books -----
-    const listTop = 360, bottomLimit = 1810;
-    const MIN_ROW = 112, MORE_H = 60;
-    let availFull = bottomLimit - listTop;
-    let cols = n > 2 * Math.floor(availFull / MIN_ROW) ? 3 : 2;
-    let shown = Math.min(n, cols * Math.floor(availFull / MIN_ROW));
-    let avail = availFull;
-    if (n > shown) {
-      avail = availFull - MORE_H;
-      shown = Math.min(n, cols * Math.floor(avail / MIN_ROW));
+    // ----- layout "6x3 + list": top 18 as a 6x3 cover grid, the rest as a compact two-column list -----
+    // Used when there are more than 18 finished books; with 18 or fewer the grid solver below
+    // (which fills the whole canvas) is still used.
+    if (n > 18) {
+      const GRID_COLS = 6, GRID_ROWS = 3, GRID_N = GRID_COLS * GRID_ROWS;
+      const cvW = 129, cvH = 194, cvGapX = 32, rowPitch = 322;
+      const gridLeft = (canvas.width - (GRID_COLS * cvW + (GRID_COLS - 1) * cvGapX)) / 2;
+      const gridTop = 350, listLeft = 64, listRight = canvas.width - 64;
+      const topBooks = books.slice(0, GRID_N);
+      const restBooks = books.slice(GRID_N);
+      const topCovers = await Promise.all(topBooks.map(b => wrapupLoadImage(b.coverUrl)));
+
+      const cvRad = 8;
+      topBooks.forEach((b, i) => {
+        const col = i % GRID_COLS, row = Math.floor(i / GRID_COLS);
+        const x = gridLeft + col * (cvW + cvGapX);
+        const y = gridTop + row * rowPitch;
+        const img = topCovers[i];
+        // cover
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.22)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.roundRect(x, y, cvW, cvH, cvRad); ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(x, y, cvW, cvH, cvRad); ctx.clip();
+        if (img) {
+          const ir = img.width / img.height, cr = cvW / cvH;
+          let dw, dh, dx, dy;
+          if (ir > cr) { dh = cvH; dw = cvH * ir; dx = x - (dw - cvW) / 2; dy = y; }
+          else { dw = cvW; dh = cvW / ir; dx = x; dy = y - (dh - cvH) / 2; }
+          ctx.drawImage(img, dx, dy, dw, dh);
+        } else {
+          const h1 = hashStr(b.title || '?') % 360, h2 = (h1 + 34) % 360;
+          const g = ctx.createLinearGradient(x, y, x + cvW, y + cvH);
+          g.addColorStop(0, `hsl(${h1} 62% 90%)`);
+          g.addColorStop(1, `hsl(${h2} 58% 80%)`);
+          ctx.fillStyle = g;
+          ctx.fillRect(x, y, cvW, cvH);
+          ctx.fillStyle = 'rgba(0,0,0,0.35)';
+          ctx.font = `800 ${Math.round(cvW * 0.5)}px "Plus Jakarta Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(getCoverInitial(b.title), x + cvW / 2, y + cvH / 2 + cvW * 0.18);
+        }
+        ctx.restore();
+
+        // title (max 2 lines), author, rating - author/rating stay on fixed lines so rows align
+        const mx = x + cvW / 2, textW = cvW + cvGapX - 6;
+        ctx.textAlign = 'center';
+        ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#2c2c2a';
+        const tl = wrapupFitLines(ctx, b.title || 'Untitled', textW, 2);
+        tl.forEach((l, li) => ctx.fillText(l, mx, y + cvH + 34 + li * 24));
+        ctx.font = '500 16px Outfit, sans-serif';
+        ctx.fillStyle = '#71717A';
+        const al = wrapupFitLines(ctx, b.author || 'Unknown author', textW, 1);
+        ctx.fillText(al[0], mx, y + cvH + 83);
+        const rv = Number(b.rating) || 0;
+        if (rv > 0) {
+          const label = `${rv.toFixed(1)}/10`;
+          ctx.font = '600 16px Outfit, sans-serif';
+          const lw = ctx.measureText(label).width, sr = 8;
+          const startX = mx - (sr * 2 + 6 + lw) / 2;
+          drawStar(startX + sr, y + cvH + 103, sr);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#CA8A04';
+          ctx.fillText(label, startX + sr * 2 + 6, y + cvH + 108);
+          ctx.textAlign = 'center';
+        }
+      });
+
+      // ----- "ALSO FINISHED" divider -----
+      const divY = 1328;
+      const rest = restBooks.length;
+      ctx.font = '600 22px Outfit, sans-serif';
+      ctx.fillStyle = accentTxt;
+      const divText = `ALSO FINISHED  \u00B7  ${rest}`;
+      const divSp = 1.5;
+      const divW = divText.split('').reduce((a, c) => a + ctx.measureText(c).width, 0) + divSp * (divText.length - 1);
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(listLeft, divY); ctx.lineTo(cx - divW / 2 - 18, divY);
+      ctx.moveTo(cx + divW / 2 + 18, divY); ctx.lineTo(listRight, divY);
+      ctx.stroke();
+      ctx.restore();
+      drawTracked(divText, cx, divY + 8, divSp);
+
+      // ----- compact two-column list (fills the left column first, then the right) -----
+      const listTopY = 1372, listBottom = 1835, MORE_H2 = 40;
+      const BASE_PITCH = 42, MIN_PITCH = 30;
+      let rowsNeeded = Math.ceil(rest / 2);
+      let shownRest = rest;
+      let pitch = BASE_PITCH;
+      if (rowsNeeded * BASE_PITCH > listBottom - listTopY) {
+        pitch = (listBottom - listTopY) / rowsNeeded;
+        if (pitch < MIN_PITCH) {
+          pitch = MIN_PITCH;
+          rowsNeeded = Math.floor((listBottom - listTopY - MORE_H2) / pitch);
+          shownRest = Math.min(rest, rowsNeeded * 2);
+        }
+      }
+      const lsf = pitch / BASE_PITCH;
+      const colGap = 36;
+      const colW = (listRight - listLeft - colGap) / 2;
+      const ratingReserve = Math.round(84 * lsf);
+      const titleSz = Math.round(26 * lsf), authSz = Math.round(20 * lsf), rateSz = Math.round(22 * lsf);
+      const listShown = restBooks.slice(0, shownRest);
+      listShown.forEach((b, i) => {
+        const col = i < rowsNeeded ? 0 : 1;
+        const row = col === 0 ? i : i - rowsNeeded;
+        const x0 = listLeft + col * (colW + colGap);
+        const cy = listTopY + row * pitch + pitch / 2;
+        const lastInCol = (col === 0 ? row === rowsNeeded - 1 : i === listShown.length - 1);
+        const avail = colW - ratingReserve;
+        const gapT = 14 * lsf;
+        ctx.textAlign = 'left';
+        ctx.font = `700 ${titleSz}px "Plus Jakarta Sans", sans-serif`;
+        const fullT = b.title || 'Untitled';
+        const twFull = ctx.measureText(fullT).width;
+        ctx.font = `500 ${authSz}px Outfit, sans-serif`;
+        const fullA = b.author || 'Unknown author';
+        const awFull = ctx.measureText(fullA).width;
+        let titleMax, authMax;
+        if (twFull + gapT + awFull <= avail) { titleMax = twFull; authMax = awFull; }
+        else {
+          titleMax = Math.min(twFull, Math.max(avail * 0.55, avail - awFull - gapT));
+          authMax = avail - titleMax - gapT;
+        }
+        ctx.font = `700 ${titleSz}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillStyle = '#2c2c2a';
+        const tTxt = wrapupFitLines(ctx, fullT, titleMax + 0.5, 1)[0];
+        ctx.fillText(tTxt, x0, cy + titleSz * 0.35);
+        const tDrawW = ctx.measureText(tTxt).width;
+        ctx.font = `500 ${authSz}px Outfit, sans-serif`;
+        ctx.fillStyle = '#71717A';
+        const aTxt = wrapupFitLines(ctx, fullA, Math.max(40, authMax), 1)[0];
+        ctx.fillText(aTxt, x0 + tDrawW + gapT, cy + authSz * 0.35);
+        const rv = Number(b.rating) || 0;
+        if (rv > 0) {
+          const label = rv.toFixed(1);
+          ctx.font = `600 ${rateSz}px Outfit, sans-serif`;
+          ctx.fillStyle = '#CA8A04';
+          ctx.textAlign = 'right';
+          ctx.fillText(label, x0 + colW, cy + rateSz * 0.35);
+          const lw = ctx.measureText(label).width;
+          drawStar(x0 + colW - lw - 8 - rateSz * 0.45, cy, rateSz * 0.45);
+        }
+        if (!lastInCol) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(0,0,0,0.07)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x0, cy + pitch / 2); ctx.lineTo(x0 + colW, cy + pitch / 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      ctx.textAlign = 'center';
+      const moreN = rest - shownRest;
+      if (moreN > 0) {
+        ctx.font = '600 24px Outfit, sans-serif';
+        ctx.fillStyle = accentTxt;
+        ctx.fillText(`+ ${moreN} more book${moreN === 1 ? '' : 's'}`, cx, listBottom + 2);
+      }
+      ctx.font = '500 22px Outfit, sans-serif';
+      ctx.fillStyle = '#A1A1AA';
+      ctx.fillText('via Book Tracking', cx, 1872);
+      return callback(canvas);
+    }
+
+    // ----- layout: grid solver that fills the whole canvas (no empty strips) -----
+    // For every candidate grid (1-4 columns, horizontal or vertical cards) the solver finds the
+    // biggest cover that still fits, then picks the best. Rows share the height exactly and the
+    // cells of each row share the width exactly, so a partly filled last row is stretched instead
+    // of leaving a hole. If not every book fits at the minimum readable size, as many as possible
+    // are shown and the rest become "+ N more".
+    const listTop = 340, bottomLimit = 1830, marginX = 64;
+    const contentW = canvas.width - marginX * 2;
+    const MORE_H = 58, MIN_CH = 96, MIN_TW = 140, VPAD = 18;
+    const GAPX = { 1: 0, 2: 36, 3: 28, 4: 24 };
+    const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const scaleFor = (ch, w, wDiv) => clampN(Math.min(ch / 156, w / wDiv), 0.72, 1.7);
+
+    function planLayout(s, availH) {
+      let best = null;
+      for (let cols = 1; cols <= Math.min(4, s); cols++) {
+        const rows = Math.ceil(s / cols);
+        const kmax = Math.ceil(s / rows);
+        const gap = GAPX[kmax];
+        const cellWmin = (contentW - gap * (kmax - 1)) / kmax;
+        const rowH = availH / rows;
+        const pen = 1 - 0.1 * ((rows * kmax - s) / kmax);
+        const usable = rowH - VPAD;
+        // horizontal card: cover on the left, text on the right
+        const pad = kmax >= 3 ? 12 : 18;
+        const cwMax = Math.min(cellWmin * 0.5, cellWmin - pad - MIN_TW);
+        const chH = Math.min(usable, cwMax * 1.5, 1000);
+        if (cwMax > 0 && chH >= MIN_CH) {
+          const cand = { mode: 'h', cols: kmax, rows, gap, pad, ch: chH, cw: chH * 2 / 3, score: chH * (chH / usable) * pen };
+          if (!best || cand.score > best.score) best = cand;
+        }
+        // vertical card: cover on top, text below (wins for very few books)
+        let chV = Math.min(cellWmin * 0.9 * 1.5, 1300);
+        while (chV >= MIN_CH) {
+          const sf = scaleFor(chV, cellWmin, 230);
+          const textH = 14 + Math.round(32 * sf) * 2 + 10 + Math.round(21 * sf) + 8 + Math.round(20 * sf);
+          if (chV + textH <= rowH - VPAD) break;
+          chV -= 4;
+        }
+        if (chV >= MIN_CH) {
+          const svf = scaleFor(chV, cellWmin, 230);
+          const occ = chV + 14 + Math.round(32 * svf) * 2 + 10 + Math.round(21 * svf) + 8 + Math.round(20 * svf);
+          const cand = { mode: 'v', cols: kmax, rows, gap, pad: 0, ch: chV, cw: chV * 2 / 3, score: chV * Math.min(1, occ / usable) * pen * 0.95 };
+          if (!best || cand.score > best.score) best = cand;
+        }
+      }
+      return best;
+    }
+
+    let plan = planLayout(n, bottomLimit - listTop);
+    let shown = n;
+    if (!plan) {
+      for (shown = n - 1; shown >= 1; shown--) {
+        plan = planLayout(shown, bottomLimit - listTop - MORE_H);
+        if (plan) break;
+      }
     }
     const more = n - shown;
-    const rows = Math.ceil(shown / cols);
-    const rowH = Math.min(190, avail / rows);
-    const offY = Math.min((avail - rows * rowH) / 2, 60);
+    const availH = bottomLimit - listTop - (more > 0 ? MORE_H : 0);
+    const rows = plan.rows;
+    const rowH = availH / rows;
     const shownBooks = books.slice(0, shown);
     const covers = await Promise.all(shownBooks.map(b => wrapupLoadImage(b.coverUrl)));
+    const { ch, cw } = plan;
+    const coverRad = Math.round(8 * clampN(ch / 156, 0.8, 1.6));
 
-    const marginX = 70, colGap = cols === 3 ? 30 : 40;
-    const colW = (canvas.width - marginX * 2 - colGap * (cols - 1)) / cols;
-    const ch = rowH - 24;
-    const cw = Math.round(ch * 2 / 3);
-    const sf = Math.max(0.72, Math.min(1.25, ch / 156));
-
-    shownBooks.forEach((b, i) => {
-      const col = i % cols, row = Math.floor(i / cols);
-      const x0 = marginX + col * (colW + colGap);
-      const y0 = listTop + offY + row * rowH + 12;
-
-      // cover
+    function drawCover(img, b, x, y) {
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.22)';
       ctx.shadowBlur = 14;
       ctx.shadowOffsetY = 6;
       ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, 8); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x, y, cw, ch, coverRad); ctx.fill();
       ctx.restore();
       ctx.save();
-      ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, 8); ctx.clip();
-      const img = covers[i];
+      ctx.beginPath(); ctx.roundRect(x, y, cw, ch, coverRad); ctx.clip();
       if (img) {
         const ir = img.width / img.height, cr = cw / ch;
         let dw, dh, dx, dy;
-        if (ir > cr) { dh = ch; dw = ch * ir; dx = x0 - (dw - cw) / 2; dy = y0; }
-        else { dw = cw; dh = cw / ir; dx = x0; dy = y0 - (dh - ch) / 2; }
+        if (ir > cr) { dh = ch; dw = ch * ir; dx = x - (dw - cw) / 2; dy = y; }
+        else { dw = cw; dh = cw / ir; dx = x; dy = y - (dh - ch) / 2; }
         ctx.drawImage(img, dx, dy, dw, dh);
       } else {
         const h1 = hashStr(b.title || '?') % 360, h2 = (h1 + 34) % 360;
-        const g = ctx.createLinearGradient(x0, y0, x0 + cw, y0 + ch);
+        const g = ctx.createLinearGradient(x, y, x + cw, y + ch);
         g.addColorStop(0, `hsl(${h1} 62% 90%)`);
         g.addColorStop(1, `hsl(${h2} 58% 80%)`);
         ctx.fillStyle = g;
-        ctx.fillRect(x0, y0, cw, ch);
+        ctx.fillRect(x, y, cw, ch);
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.font = `800 ${Math.round(cw * 0.5)}px "Plus Jakarta Sans", sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(getCoverInitial(b.title), x0 + cw / 2, y0 + ch / 2 + cw * 0.18);
+        ctx.fillText(getCoverInitial(b.title), x + cw / 2, y + ch / 2 + cw * 0.18);
       }
       ctx.restore();
+    }
+    function drawStar(scx, scy, r) {
+      ctx.fillStyle = '#CA8A04';
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const rad = k % 2 === 0 ? r : r * 0.45;
+        const ang = -Math.PI / 2 + k * Math.PI / 5;
+        const px = scx + Math.cos(ang) * rad, py = scy + Math.sin(ang) * rad;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
 
-      // text
-      const tx = x0 + cw + (cols === 3 ? 14 : 20);
-      const tw = colW - cw - (cols === 3 ? 14 : 20);
-      ctx.textAlign = 'left';
+    function drawBook(b, img, x0In, cellTop, cellW, fullW) {
+      let x0 = x0In;
+      const horiz = plan.mode === 'h';
+      const tw = horiz ? cellW - cw - plan.pad - 4 : cellW - 12;
+      const sf = horiz ? scaleFor(ch, tw, 150) : scaleFor(ch, cellW, 230);
       const titleSize = Math.round(26 * sf), titleLH = Math.round(32 * sf);
-      ctx.font = `700 ${titleSize}px "Plus Jakarta Sans", sans-serif`;
-      const tl = wrapupFitLines(ctx, b.title || 'Untitled', tw, ch >= 130 ? 3 : 2);
       const authorSize = Math.round(21 * sf), ratingSize = Math.round(20 * sf);
       const ratingVal = Number(b.rating) || 0;
       const hasRating = ratingVal > 0;
-      const blockH = tl.length * titleLH + 10 + authorSize + (hasRating ? 8 + ratingSize : 0);
-      let ty = y0 + Math.max(0, (ch - blockH) / 2);
+      const tail = 10 + authorSize + (hasRating ? 8 + ratingSize : 0);
+      const maxLines = horiz ? clampN(Math.floor((ch - tail) / titleLH), 1, 4) : 2;
+      ctx.font = `700 ${titleSize}px "Plus Jakarta Sans", sans-serif`;
+      const tl = wrapupFitLines(ctx, b.title || 'Untitled', tw, maxLines);
+      const blockH = tl.length * titleLH + tail;
+
+      let coverX, coverY, tx, ty, align;
+      if (horiz) {
+        if (cellW > fullW + 1) {
+          const lw = Math.max(...tl.map(l => ctx.measureText(l).width));
+          ctx.font = `500 ${authorSize}px Outfit, sans-serif`;
+          const aw = ctx.measureText(b.author || 'Unknown author').width;
+          const blockW = cw + plan.pad + Math.min(tw, Math.max(lw, aw, ratingSize * 4.5));
+          x0 += Math.max(0, (cellW - blockW) / 2);
+        }
+        coverX = x0;
+        coverY = cellTop + (rowH - ch) / 2;
+        tx = x0 + cw + plan.pad;
+        ty = coverY + Math.max(0, (ch - blockH) / 2);
+        align = 'left';
+      } else {
+        const totalH = ch + 14 + blockH;
+        coverX = x0 + (cellW - cw) / 2;
+        coverY = cellTop + (rowH - totalH) / 2;
+        tx = x0 + cellW / 2;
+        ty = coverY + ch + 14;
+        align = 'center';
+      }
+      drawCover(img, b, coverX, coverY);
+
+      ctx.textAlign = align;
       ctx.font = `700 ${titleSize}px "Plus Jakarta Sans", sans-serif`;
       ctx.fillStyle = '#2c2c2a';
       tl.forEach((l, li) => ctx.fillText(l, tx, ty + titleSize + li * titleLH));
@@ -5206,30 +5471,35 @@ function generateYearlyBookListCanvas(year, callback) {
       ty += authorSize;
       if (hasRating) {
         const starR = ratingSize * 0.52;
-        const scx = tx + starR, scy = ty + 8 + ratingSize * 0.52;
-        ctx.fillStyle = '#CA8A04';
-        ctx.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const rad = k % 2 === 0 ? starR : starR * 0.45;
-          const ang = -Math.PI / 2 + k * Math.PI / 5;
-          const px = scx + Math.cos(ang) * rad, py = scy + Math.sin(ang) * rad;
-          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
+        const label = `${ratingVal.toFixed(1)}/10`;
         ctx.font = `600 ${ratingSize}px Outfit, sans-serif`;
+        const labelW = ctx.measureText(label).width;
+        const rowW = starR * 2 + 8 + labelW;
+        const startX = horiz ? tx : tx - rowW / 2;
+        drawStar(startX + starR, ty + 8 + ratingSize * 0.52, starR);
+        ctx.textAlign = 'left';
         ctx.fillStyle = '#CA8A04';
-        ctx.fillText(`${ratingVal.toFixed(1)}/10`, tx + starR * 2 + 8, ty + 8 + ratingSize * 0.85);
+        ctx.fillText(label, startX + starR * 2 + 8, ty + 8 + ratingSize * 0.85);
       }
       ctx.textAlign = 'center';
-    });
+    }
+
+    let bi = 0;
+    for (let r = 0; r < rows; r++) {
+      const k = r < rows - 1 ? plan.cols : shown - (rows - 1) * plan.cols;
+      const cellW = (contentW - plan.gap * (k - 1)) / k;
+      const fullW = (contentW - plan.gap * (plan.cols - 1)) / plan.cols;
+      const cellTop = listTop + r * rowH;
+      for (let c = 0; c < k; c++, bi++) {
+        drawBook(shownBooks[bi], covers[bi], marginX + c * (cellW + plan.gap), cellTop, cellW, fullW);
+      }
+    }
 
     ctx.textAlign = 'center';
     if (more > 0) {
-      const lastBottom = listTop + offY + rows * rowH;
       ctx.font = '600 26px Outfit, sans-serif';
       ctx.fillStyle = accentTxt;
-      ctx.fillText(`+ ${more} more book${more === 1 ? '' : 's'}`, cx, lastBottom + 30);
+      ctx.fillText(`+ ${more} more book${more === 1 ? '' : 's'}`, cx, bottomLimit - 14);
     }
     ctx.font = '500 22px Outfit, sans-serif';
     ctx.fillStyle = '#A1A1AA';
