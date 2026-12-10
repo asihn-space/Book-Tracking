@@ -4095,6 +4095,33 @@ function wrapupLoadImage(url) {
   });
 }
 
+// Background Recap (dipakai juga oleh Book List & Statistics): bayangan daun digeser ke pojok.
+function drawRecapBackground(ctx, canvas) {
+  return new Promise(res => {
+    const bg = new Image();
+    bg.onload = () => {
+      if (bg.width === 1080 && bg.height === 1920) {
+        // clean paper (the shadow-free middle band, tiled with a flip so there is no seam),
+        // then the leaf shadows shifted out to the top-left / bottom-right corners with 'darken'
+        const W = canvas.width, H = canvas.height;
+        [[0, 740, 1], [740, 740, -1], [1480, 740, 1]].forEach(([dy, dh, fl]) => {
+          ctx.save();
+          if (fl < 0) { ctx.translate(0, dy + dh); ctx.scale(1, -1); ctx.drawImage(bg, 0, 820, 1080, 740, 0, 0, W, dh); }
+          else ctx.drawImage(bg, 0, 820, 1080, 740, 0, dy, W, dh);
+          ctx.restore();
+        });
+        ctx.save(); ctx.globalCompositeOperation = 'darken';
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 900); ctx.clip(); ctx.drawImage(bg, -380, -520); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 1300, W, H - 1300); ctx.clip(); ctx.drawImage(bg, 200, 160); ctx.restore();
+        ctx.restore();
+      } else ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
+      res();
+    };
+    bg.onerror = () => { ctx.fillStyle = '#EAE7E4'; ctx.fillRect(0, 0, canvas.width, canvas.height); res(); };
+    bg.src = ACHIEVEMENT_BG;
+  });
+}
+
 function generateMonthlyWrapupCanvas(year, month, callback) {
   document.fonts.ready.then(async () => {
     const canvas = document.createElement('canvas');
@@ -4124,29 +4151,7 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
     const monthName = new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long' });
 
     // background
-    await new Promise(res => {
-      const bg = new Image();
-      bg.onload = () => {
-        if (bg.width === 1080 && bg.height === 1920) {
-          // clean paper (the shadow-free middle band, tiled with a flip so there is no seam),
-          // then the leaf shadows shifted out to the top-left / bottom-right corners with 'darken'
-          const W = canvas.width, H = canvas.height;
-          [[0, 740, 1], [740, 740, -1], [1480, 740, 1]].forEach(([dy, dh, fl]) => {
-            ctx.save();
-            if (fl < 0) { ctx.translate(0, dy + dh); ctx.scale(1, -1); ctx.drawImage(bg, 0, 820, 1080, 740, 0, 0, W, dh); }
-            else ctx.drawImage(bg, 0, 820, 1080, 740, 0, dy, W, dh);
-            ctx.restore();
-          });
-          ctx.save(); ctx.globalCompositeOperation = 'darken';
-          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 900); ctx.clip(); ctx.drawImage(bg, -380, -520); ctx.restore();
-          ctx.save(); ctx.beginPath(); ctx.rect(0, 1300, W, H - 1300); ctx.clip(); ctx.drawImage(bg, 200, 160); ctx.restore();
-          ctx.restore();
-        } else ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
-        res();
-      };
-      bg.onerror = () => { ctx.fillStyle = '#EAE7E4'; ctx.fillRect(0, 0, canvas.width, canvas.height); res(); };
-      bg.src = ACHIEVEMENT_BG;
-    });
+    await drawRecapBackground(ctx, canvas);
     if (isYear) {
       // soft paper veil: the baked-in shadows stay at the edges, the middle (where the text sits) gets calmer
       const vg = ctx.createRadialGradient(cx, 960, 180, cx, 960, 1150);
@@ -5078,12 +5083,7 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       .sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || a.endDate.localeCompare(b.endDate));
     const n = books.length;
 
-    await new Promise(res => {
-      const bg = new Image();
-      bg.onload = () => { ctx.drawImage(bg, 0, 0, canvas.width, canvas.height); res(); };
-      bg.onerror = () => { ctx.fillStyle = '#EAE7E4'; ctx.fillRect(0, 0, canvas.width, canvas.height); res(); };
-      bg.src = ACHIEVEMENT_BG;
-    });
+    await drawRecapBackground(ctx, canvas);
 
     function drawTracked(text, x, y, spacing) {
       const chars = text.split('');
@@ -5600,12 +5600,7 @@ function generateYearlyStatsCanvas(year, callback) {
     const books = getDoneEntries().filter(b => b.endDate.startsWith(year + '-'));
     const n = books.length;
 
-    await new Promise(res => {
-      const bg = new Image();
-      bg.onload = () => { ctx.drawImage(bg, 0, 0, canvas.width, canvas.height); res(); };
-      bg.onerror = () => { ctx.fillStyle = '#EAE7E4'; ctx.fillRect(0, 0, canvas.width, canvas.height); res(); };
-      bg.src = ACHIEVEMENT_BG;
-    });
+    await drawRecapBackground(ctx, canvas);
 
     function drawTracked(text, x, y, spacing) {
       const chars = text.split('');
