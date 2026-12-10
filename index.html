@@ -268,6 +268,29 @@
   .error-banner { margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; font-size: 14px; background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
 
   /* Home / dashboard */
+  .welcome-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+  .welcome-line .welcome-row { min-width: 0; }
+  .mc-pill { position: relative; flex-shrink: 0; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font: 600 13px Outfit, sans-serif; padding: 8px 13px 8px 48px; cursor: pointer; }
+  .mc-pill i { position: absolute; left: 7px; top: -3px; width: 20px; height: 30px; border-radius: 4px; border: 1.5px solid #fff; background: linear-gradient(135deg, #d8f0e8, #92d5c3); transform: rotate(-15deg); }
+  .mc-pill i + i { left: 22px; top: -6px; background: linear-gradient(135deg, #fbe3da, #eeab94); transform: rotate(8deg); }
+  .mc-wiggle i { animation: mc-wig 1s ease 0.3s; }
+  @keyframes mc-wig { 30% { translate: 0 -5px; rotate: -8deg; } 65% { translate: 0 1px; rotate: 5deg; } }
+  @media (prefers-reduced-motion: reduce) { .mc-wiggle i { animation: none; } }
+  .mc-screen { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; background: #F8F6F3; color: #2c2c2a; font-family: Outfit, sans-serif; text-align: center; padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px calc(env(safe-area-inset-bottom, 0px) + 28px); }
+  .mc-head { display: flex; align-items: center; justify-content: space-between; max-width: 520px; margin: 0 auto; }
+  .mc-head h2 { margin: 0; font-size: 20px; }
+  .mc-x { background: none; border: 0; color: inherit; padding: 8px; cursor: pointer; }
+  .mc-stage { position: relative; height: 310px; max-width: 520px; margin: 12px auto 0; overflow: hidden; touch-action: pan-y; user-select: none; cursor: grab; }
+  .mc-card { position: absolute; left: 50%; top: 20px; width: 180px; height: 270px; margin-left: -90px; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+  .mc-card > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .mc-info { max-width: 400px; margin: 0 auto; }
+  .mc-info p { margin: 4px 0; }
+  .mc-title { font-size: 19px; font-weight: 700; }
+  .mc-author, .mc-label { font-size: 13px; color: #71717A; }
+  .mc-rating { display: inline-flex; align-items: center; gap: 4px; color: #CA8A04; font-weight: 700; }
+  .mc-info .mc-label { margin-top: 18px; }
+  .mc-body { font-size: 15px; line-height: 1.6; }
+  .mc-swap { margin-top: 14px; border: 1px solid var(--accent); background: transparent; color: inherit; border-radius: 999px; padding: 7px 16px; font: 500 13px Outfit, sans-serif; cursor: pointer; }
   .welcome-row { margin: 0 0 4px; font-size: 22px; color: var(--text); font-weight: 500; }
   .welcome-face { font-size: 18px; white-space: nowrap; margin-left: 2px; }
   .welcome-name { font-family: var(--font-script); font-size: 30px; font-weight: 400; color: var(--accent-text); margin-left: 3px; }
@@ -1371,6 +1394,7 @@ function openAddForm() { state.langOtherMode = false; state.form = { ...emptyFor
 
 function render() {
   const app = document.getElementById('app');
+  if (state.activeTab !== 'home') window._mcWiggled = false;
   if (!state.expandedId) _detailAnimId = null;
   if (!state.readAgainId) _readAgainAnimKey = null;
   if (state.activeTab !== 'dashboard') state.pieSel = null;
@@ -1426,6 +1450,94 @@ function getStatusPillStyle(key) {
   }
   const c = STATUS_META[key].color;
   return `background:${c}1A;color:${c};border:1px solid ${c};`;
+}
+
+function renderCarouselPill() {
+  const wiggle = !window._mcWiggled; window._mcWiggled = true;
+  return `<button type="button" class="mc-pill${wiggle ? ' mc-wiggle' : ''}" data-mc-open><i></i><i></i>My Carousel</button>`;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-mc-open]')) openCarousel(); });
+
+function openCarousel() {
+  const latest = b => getFinishedCycles(b).slice().sort((x, y) => (x.endDate || '').localeCompare(y.endDate || '')).pop();
+  const list = state.books.filter(latest).sort((a, b) => (latest(b).endDate || '').localeCompare(latest(a).endDate || ''));
+  const N = list.length;
+  const items = list.map(b => {
+    const cycles = getFinishedCycles(b);
+    const review = cycles.map(c => c.review).filter(r => r && r.trim()).pop() || '';
+    const quotes = (b.quotes || []).filter(q => q && q.trim());
+    return { b, rating: Number(latest(b).rating) || 0, review, quote: quotes[Math.floor(Math.random() * quotes.length)] || '' };
+  });
+  const root = document.createElement('div');
+  root.className = 'mc-screen';
+  root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'My Carousel');
+  root.innerHTML = `<div class="mc-head"><h2>My Carousel</h2><button type="button" class="mc-x" aria-label="Close">${ICONS.x}</button></div>`
+    + (N ? `<div class="mc-stage" tabindex="0">${list.map(b => `<div class="mc-card">${renderCoverPlaceholder(b.title)}${b.coverUrl ? `<img class="cover-img-layer" draggable="false" src="${esc(b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}</div>`).join('')}</div><div class="mc-info"></div>` : '<p class="mc-empty">No finished books yet.</p>');
+  document.body.appendChild(root);
+  const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  let raf = 0;
+  const close = () => { cancelAnimationFrame(raf); root.remove(); document.body.style.overflow = overflow; document.removeEventListener('keydown', key); };
+  const key = e => {
+    if (e.key === 'Escape') close();
+    if (N && e.key === 'ArrowRight') go(Math.round(p) + 1);
+    if (N && e.key === 'ArrowLeft') go(Math.round(p) - 1);
+  };
+  document.addEventListener('keydown', key);
+  root.querySelector('.mc-x').onclick = close;
+  if (!N) return;
+
+  const stage = root.querySelector('.mc-stage'), info = root.querySelector('.mc-info');
+  const cards = [...stage.children];
+  const STEP = 130, mod = n => ((n % N) + N) % N;
+  let p = 0, v = 0, x = null, startX = 0, t = 0, shown = -1, showQuote = false;
+  function text() {
+    const it = items[shown];
+    const quote = it.quote && (showQuote || !it.review);
+    const body = quote ? it.quote : it.review;
+    info.innerHTML = `<p class="mc-title">${esc(it.b.title)}</p><p class="mc-author">${esc(it.b.author)}</p>`
+      + (it.rating ? `<p class="mc-rating">${ICONS.star}${it.rating.toFixed(1)}</p>` : '')
+      + (body ? `<p class="mc-label">${quote ? 'Quote' : 'What Stayed'}</p><p class="mc-body">${escParas(body)}</p>` : '<p class="mc-label">No notes for this book yet.</p>')
+      + (it.review && it.quote ? `<button type="button" class="mc-swap">${quote ? 'See What Stayed' : 'See quote'}</button>` : '');
+    const swap = info.querySelector('.mc-swap');
+    if (swap) swap.onclick = () => { showQuote = !showQuote; text(); };
+  }
+  function draw() {
+    cards.forEach((c, i) => {
+      let d = mod(i - p); if (d > N / 2) d -= N;
+      const a = Math.abs(d);
+      c.style.display = a > 3 ? 'none' : '';
+      c.style.transform = `translateX(${d * STEP}px) perspective(700px) rotateY(${Math.max(-35, Math.min(35, -d * 28))}deg) scale(${Math.max(0.55, 1 - a * 0.18)})`;
+      c.style.zIndex = 100 - Math.round(a * 10);
+      c.style.opacity = Math.max(0, Math.min(1, 3 - a));
+    });
+    const now = mod(Math.round(p));
+    if (now !== shown) { shown = now; showQuote = false; text(); }
+  }
+  function go(to) {
+    cancelAnimationFrame(raf);
+    (function frame() {
+      p += (to - p) * 0.12;
+      if (Math.abs(to - p) < 0.002) p = to; else raf = requestAnimationFrame(frame);
+      draw();
+    })();
+  }
+  stage.onpointerdown = e => { cancelAnimationFrame(raf); x = startX = e.clientX; t = e.timeStamp; v = 0; stage.setPointerCapture(e.pointerId); };
+  stage.onpointermove = e => {
+    if (x === null) return;
+    const d = -(e.clientX - x) / STEP;
+    v = d / Math.max(8, e.timeStamp - t); x = e.clientX; t = e.timeStamp; p += d; draw();
+  };
+  stage.onpointerup = e => {
+    if (x === null) return;
+    x = null;
+    if (Math.abs(e.clientX - startX) < 6) {
+      const r = stage.getBoundingClientRect(), off = e.clientX - r.left - r.width / 2;
+      return go(Math.round(p) + (Math.abs(off) > 80 ? Math.sign(off) : 0));
+    }
+    go(Math.round(p + (e.timeStamp - t > 80 ? 0 : v * 220)));
+  };
+  stage.onpointercancel = () => { x = null; go(Math.round(p)); };
+  draw();
 }
 
 function renderHome() {
@@ -1484,7 +1596,7 @@ function renderHome() {
   }).join('');
   return `
     <div class="home-view">
-      <p class="welcome-row">Welcome, <span class="welcome-name">${esc(state.userName)}</span> <span class="welcome-face">${WELCOME_FACE}</span></p>
+      <div class="welcome-line"><p class="welcome-row">Welcome, <span class="welcome-name">${esc(state.userName)}</span> <span class="welcome-face">${WELCOME_FACE}</span></p>${renderCarouselPill()}</div>
       <p class="pages-read-row${(state.targets.year || state.targets.month) ? ' pages-read-row-tight' : ''}">You've read <strong>${getTotalPagesRead(state.books)}</strong> pages so far!</p>
       ${renderTargetLines()}
       ${renderDashboardSummaryStrip()}
