@@ -271,8 +271,8 @@
   .welcome-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
   .welcome-line .welcome-row { min-width: 0; }
   .mc-pill { position: relative; flex-shrink: 0; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font: 600 13px Outfit, sans-serif; padding: 8px 13px 8px 48px; cursor: pointer; }
-  .mc-pill i { position: absolute; left: 7px; top: -3px; width: 20px; height: 30px; border-radius: 4px; border: 1.5px solid #fff; background: linear-gradient(135deg, #d8f0e8, #92d5c3); transform: rotate(-15deg); }
-  .mc-pill i + i { left: 22px; top: -6px; background: linear-gradient(135deg, #fbe3da, #eeab94); transform: rotate(8deg); }
+  .mc-pill i { position: absolute; left: 7px; top: -3px; width: 20px; height: 30px; border-radius: 4px; border: 1.5px solid #fff; background: var(--accent); background: color-mix(in srgb, var(--accent) 50%, #fff); transform: rotate(-15deg); }
+  .mc-pill i + i { left: 22px; top: -6px; background: var(--accent); background: color-mix(in srgb, var(--accent) 75%, #000); transform: rotate(8deg); }
   .mc-wiggle i { animation: mc-wig 1s ease 0.3s; }
   @keyframes mc-wig { 30% { translate: 0 -5px; rotate: -8deg; } 65% { translate: 0 1px; rotate: 5deg; } }
   @media (prefers-reduced-motion: reduce) { .mc-wiggle i { animation: none; } }
@@ -280,8 +280,8 @@
   .mc-head { display: flex; align-items: center; justify-content: space-between; max-width: 520px; margin: 0 auto; }
   .mc-head h2 { margin: 0; font-size: 20px; }
   .mc-x { background: none; border: 0; color: inherit; padding: 8px; cursor: pointer; }
-  .mc-stage { position: relative; height: 310px; max-width: 520px; margin: 12px auto 0; overflow: hidden; touch-action: pan-y; user-select: none; cursor: grab; }
-  .mc-card { position: absolute; left: 50%; top: 20px; width: 180px; height: 270px; margin-left: -90px; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+  .mc-stage { position: relative; height: 225px; max-width: 520px; margin: 12px auto 0; overflow: hidden; touch-action: pan-y; user-select: none; cursor: grab; }
+  .mc-card { position: absolute; left: 50%; top: 15px; width: 130px; height: 195px; margin-left: -65px; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
   .mc-card > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
   .mc-info { max-width: 400px; margin: 0 auto; }
   .mc-info p { margin: 4px 0; }
@@ -290,7 +290,7 @@
   .mc-rating { display: inline-flex; align-items: center; gap: 4px; color: #CA8A04; font-weight: 700; }
   .mc-info .mc-label { margin-top: 18px; }
   .mc-body { font-size: 15px; line-height: 1.6; }
-  .mc-swap { margin-top: 14px; border: 1px solid var(--accent); background: transparent; color: inherit; border-radius: 999px; padding: 7px 16px; font: 500 13px Outfit, sans-serif; cursor: pointer; }
+  .mc-quote { font-family: 'Noto Serif', serif; font-size: 14px; margin-top: 10px; }
   .welcome-row { margin: 0 0 4px; font-size: 22px; color: var(--text); font-weight: 500; }
   .welcome-face { font-size: 18px; white-space: nowrap; margin-left: 2px; }
   .welcome-name { font-family: var(--font-script); font-size: 30px; font-weight: 400; color: var(--accent-text); margin-left: 3px; }
@@ -1466,7 +1466,7 @@ function openCarousel() {
     const cycles = getFinishedCycles(b);
     const review = cycles.map(c => c.review).filter(r => r && r.trim()).pop() || '';
     const quotes = (b.quotes || []).filter(q => q && q.trim());
-    return { b, rating: Number(latest(b).rating) || 0, review, quote: quotes[Math.floor(Math.random() * quotes.length)] || '' };
+    return { b, last: latest(b), rating: Number(latest(b).rating) || 0, review, quotes };
   });
   const root = document.createElement('div');
   root.className = 'mc-screen';
@@ -1488,18 +1488,25 @@ function openCarousel() {
 
   const stage = root.querySelector('.mc-stage'), info = root.querySelector('.mc-info');
   const cards = [...stage.children];
-  const STEP = 130, mod = n => ((n % N) + N) % N;
-  let p = 0, v = 0, x = null, startX = 0, t = 0, shown = -1, showQuote = false;
+  const STEP = 100, mod = n => ((n % N) + N) % N;
+  let p = 0, v = 0, x = null, startX = 0, t = 0, shown = -1;
   function text() {
     const it = items[shown];
-    const quote = it.quote && (showQuote || !it.review);
-    const body = quote ? it.quote : it.review;
+    const { startDate, endDate } = it.last;
+    const fmt = (d, o) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', o);
+    const full = { day: 'numeric', month: 'short', year: 'numeric' };
+    let when = '';
+    if (startDate && endDate && startDate <= endDate) {
+      const days = daysBetween(startDate, endDate);
+      const from = startDate === endDate ? '' : fmt(startDate, startDate.slice(0, 4) === endDate.slice(0, 4) ? { day: 'numeric', month: 'short' } : full) + ' \u2013 ';
+      when = `${from}${fmt(endDate, full)} \u00B7 ${days} day${days === 1 ? '' : 's'}`;
+    } else if (endDate) when = `Finished ${fmt(endDate, full)}`;
     info.innerHTML = `<p class="mc-title">${esc(it.b.title)}</p><p class="mc-author">${esc(it.b.author)}</p>`
       + (it.rating ? `<p class="mc-rating">${ICONS.star}${it.rating.toFixed(1)}</p>` : '')
-      + (body ? `<p class="mc-label">${quote ? 'Quote' : 'What Stayed'}</p><p class="mc-body">${escParas(body)}</p>` : '<p class="mc-label">No notes for this book yet.</p>')
-      + (it.review && it.quote ? `<button type="button" class="mc-swap">${quote ? 'See What Stayed' : 'See quote'}</button>` : '');
-    const swap = info.querySelector('.mc-swap');
-    if (swap) swap.onclick = () => { showQuote = !showQuote; text(); };
+      + (when ? `<p class="mc-author">${when}</p>` : '')
+      + (it.review ? `<p class="mc-label">What Stayed</p><div class="mc-body">${escParas(it.review)}</div>` : '')
+      + (it.quotes.length ? `<p class="mc-label">Quotes</p>${it.quotes.map(q => `<div class="mc-body mc-quote">${escParas(q, '\u201C', '\u201D')}</div>`).join('')}` : '')
+      + (it.review || it.quotes.length ? '' : '<p class="mc-label">No notes for this book yet.</p>');
   }
   function draw() {
     cards.forEach((c, i) => {
@@ -1511,7 +1518,7 @@ function openCarousel() {
       c.style.opacity = Math.max(0, Math.min(1, 3 - a));
     });
     const now = mod(Math.round(p));
-    if (now !== shown) { shown = now; showQuote = false; text(); }
+    if (now !== shown) { shown = now; text(); }
   }
   function go(to) {
     cancelAnimationFrame(raf);
@@ -1532,7 +1539,7 @@ function openCarousel() {
     x = null;
     if (Math.abs(e.clientX - startX) < 6) {
       const r = stage.getBoundingClientRect(), off = e.clientX - r.left - r.width / 2;
-      return go(Math.round(p) + (Math.abs(off) > 80 ? Math.sign(off) : 0));
+      return go(Math.round(p) + (Math.abs(off) > 65 ? Math.sign(off) : 0));
     }
     go(Math.round(p + (e.timeStamp - t > 80 ? 0 : v * 220)));
   };
