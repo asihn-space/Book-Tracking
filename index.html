@@ -284,7 +284,11 @@
   .mc-x { width: 44px; height: 44px; background: none; border: 0; color: inherit; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .mc-info { padding: 22px 24px 0; }
   .mc-title { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.2; }
+  .mc-yr { position: relative; display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+  .mc-yr b { position: absolute; left: 4px; bottom: 0.72em; white-space: nowrap; font: 600 10px/1 Outfit, sans-serif; letter-spacing: 0.02em; padding: 3px 7px; border-radius: 20px; background: var(--accent); color: var(--accent-contrast); }
   .mc-author { margin: 4px 0 14px; font-size: 15px; line-height: 1.5; color: var(--mc-deep); }
+  .mc-author.has-pages { margin-bottom: 2px; }
+  .mc-pages { margin: 0 0 14px; font-size: 12px; line-height: 1.5; color: #5f5f66; }
   .mc-span { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 320px; margin: 0 auto; font-size: 12px; color: #5f5f66; white-space: nowrap; }
   .mc-span i { flex: 1; height: 1px; background: var(--accent); }
   .mc-span em { font-style: normal; font-weight: 500; color: var(--mc-deep); border: 1px solid var(--accent); border-radius: 20px; padding: 3px 10px; }
@@ -1518,7 +1522,9 @@ function openCarousel() {
       const days = daysBetween(startDate, endDate);
       when = `<div class="mc-span">${day(startDate)}<i></i><em>${days} day${days === 1 ? '' : 's'}</em><i></i>${day(endDate)}</div>`;
     } else if (endDate) when = `<div class="mc-span"><i></i><em>Finished ${day(endDate)}</em><i></i></div>`;
-    info.innerHTML = `<p class="mc-title">${esc(it.b.title)}</p><p class="mc-author">${esc(it.b.author)}</p>${when}`;
+    const yr = it.b.originYear ? `<span class="mc-yr" aria-label="Origin year ${esc(it.b.originYear)}"><b>${esc(it.b.originYear)}</b></span>` : '';
+    const pg = Number(it.last.totalPages) || Number(it.b.totalPages) || 0;
+    info.innerHTML = `<p class="mc-title">${esc(it.b.title)}${yr}</p><p class="mc-author${pg ? ' has-pages' : ''}">${esc(it.b.author)}</p>${pg ? `<p class="mc-pages">${pg} pages</p>` : ''}${when}`;
     sheet.innerHTML = (it.review ? `<div class="mc-section"><h3>What Stayed</h3><div class="mc-note mc-review" lang="${/\b(yang|dan|aku|tidak)\b/i.test(it.review) ? 'id' : 'en'}">${escParas(it.review)}</div></div>` : '')
       + (it.quotes.length ? `<div class="mc-section mc-quotes"><h3>Quotes</h3>${it.quotes.map(q => `<div class="mc-note">${escParas(q, '\u201C', '\u201D')}</div>`).join('')}</div>` : '')
       + (it.review || it.quotes.length ? '' : '<p class="mc-none">No notes for this book yet.</p>')
