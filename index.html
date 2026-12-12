@@ -849,6 +849,10 @@ function bestTextOn(bgHex) {
   const cWhite = 1.05 / (lb + 0.05);
   return cDark >= cWhite ? '#18181B' : '#FFFFFF';
 }
+function contrastRatioHex(a, b) {
+  const la = getRelLuminance(a), lb = getRelLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
 function applyAccent(hex) {
   const heatBgs = [0.22, 0.4, 0.6, 0.8].map(a => blendOnWhiteHex(hex, a)).concat([hex, getAccentTextColor(hex)]);
   heatBgs.forEach((bg, i) => document.documentElement.style.setProperty('--heat-num-' + (i + 1), bestTextOn(bg)));
@@ -1712,6 +1716,7 @@ function renderTimelineGroups(rawHistory) {
   // ---- Snake of nodes: one node per reading day, 4 per row, rows alternate direction ----
   const COLS = 4;
   const maxTotal = Math.max(1, ...dayGroups.map(g => g.total));
+  const snakeAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#B9D9D5';
   const cellsHtml = dayGroups.map((g, i) => {
     const row = Math.floor(i / COLS), pos = i % COLS;
     const rtl = row % 2 === 1;
@@ -1732,10 +1737,12 @@ function renderTimelineGroups(rawHistory) {
     const alpha = (0.2 + 0.8 * ratio).toFixed(2);
     const pages = g.total > 0 ? `+${g.total}` : '0';
     const dateLabel = `${MONTHS[g.date.getMonth()]} ${g.date.getDate()}`;
+    const nodeBg = blendOnWhiteHex(snakeAccent, Number(alpha));
+    const nodeFg = bestTextOn(nodeBg);
     return `
       <button type="button" class="snake-cell${g.dayNum === selectedDay ? ' sel' : ''}" data-action="snake-day" data-day="${g.dayNum}" style="grid-column:${col};grid-row:${row + 1}" aria-label="Day ${g.dayNum}, ${dateLabel}, ${pages} pages">
         ${conn}
-        <span class="snake-node" style="background-image:linear-gradient(rgba(var(--accent-rgb),${alpha}),rgba(var(--accent-rgb),${alpha}))">${g.dayNum}</span>
+        <span class="snake-node" style="background-image:linear-gradient(rgba(var(--accent-rgb),${alpha}),rgba(var(--accent-rgb),${alpha}));color:${nodeFg}">${g.dayNum}</span>
         <span class="snake-date">${dateLabel}</span>
         <span class="snake-pages">${pages}</span>
       </button>`;
@@ -5259,58 +5266,68 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
 
     // ----- layout "ranking": the Achievement "Top books" rows, two columns, with origin year -----
     if (ranking) {
-      const top = 344, MAX_P = 100, MIN_P = 76, areaH = 1470;
+      const top = 344, MAX_P = 132, MIN_P = 92, areaH = 1470;
       let rows = Math.ceil(n / 2), pitch = Math.min(MAX_P, areaH / rows), shown = n;
       if (pitch < MIN_P) { pitch = MIN_P; rows = Math.floor((areaH - 40) / pitch); shown = rows * 2; }
       const more = n - shown;
+      const sf = pitch / MAX_P;
       const cardH = rows * pitch + 32 + (more ? 40 : 0);
+      const onAccent = getContrastTextColor(accent);
       ctx.fillStyle = 'rgba(70,60,50,0.07)';
       ctx.beginPath(); ctx.roundRect(40, top, 1000, cardH, 28); ctx.fill();
       books.slice(0, shown).forEach((b, i) => {
         const col = i < rows ? 0 : 1, row = i - col * rows;
-        const x = 68 + col * 492, y = top + 16 + row * pitch, mid = y + pitch / 2;
-        ctx.textAlign = 'center';
-        ctx.beginPath(); ctx.arc(x + 17, mid, 18, 0, Math.PI * 2);
+        const x = 68 + col * 492, y = top + 16 + row * pitch, cy = y + pitch / 2;
+        const tc = cy - 39 * sf; // center line of the title row; ribbon, rating and pill all align to it
+        // bookmark ribbon hanging from the title row
+        const rw = 38 * sf, rh = 62 * sf, rx = x + 2, ry = tc - 22 * sf;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry); ctx.lineTo(rx + rw, ry); ctx.lineTo(rx + rw, ry + rh);
+        ctx.lineTo(rx + rw / 2, ry + rh * 0.82); ctx.lineTo(rx, ry + rh); ctx.closePath();
         ctx.fillStyle = accent; ctx.fill();
-        ctx.font = '800 17px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = getContrastTextColor(accent);
-        ctx.fillText(String(i + 1), x + 17, mid + 6);
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.font = `800 ${Math.round(21 * sf)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillStyle = onAccent;
+        ctx.fillText(String(i + 1), rx + rw / 2, tc + 1);
+        // rating (right edge, same line as the title)
         const rv = Number(b.rating) || 0;
+        let reserve = 0;
         if (rv > 0) {
+          const label = rv.toFixed(1), sr = 11 * sf;
           ctx.textAlign = 'right';
-          ctx.font = '700 18px Outfit, sans-serif';
+          ctx.font = `700 ${Math.round(22 * sf)}px Outfit, sans-serif`;
           ctx.fillStyle = '#CA8A04';
-          const label = rv.toFixed(1);
-          ctx.fillText(label, x + 452, mid + 7);
-          drawStar(x + 452 - ctx.measureText(label).width - 13, mid + 0.5, 9);
+          ctx.fillText(label, x + 452, tc + 1);
+          const lw = ctx.measureText(label).width;
+          drawStar(x + 452 - lw - 8 * sf - sr, tc, sr);
+          reserve = lw + 8 * sf + sr * 2 + 14;
         }
-        const tx = x + 46, tw = 334;
+        const tx = x + 56 * sf + 2, tw = x + 452 - reserve - tx;
         ctx.textAlign = 'left';
-        ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = '#2c2c2a';
         const year = b.originYear ? String(b.originYear) : '';
-        ctx.font = '700 15px Outfit, sans-serif';
-        const pw = year ? Math.ceil(ctx.measureText(year).width) + 16 : 0;
-        ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
-        const title = wrapupFitLines(ctx, b.title || 'Untitled', tw - (pw ? pw + 6 : 0), 1)[0];
-        ctx.fillText(title, tx, mid - 13);
+        const pf = Math.round(18 * sf);
+        ctx.font = `700 ${pf}px Outfit, sans-serif`;
+        const pw = year ? Math.ceil(ctx.measureText(year).width) + 20 * sf : 0;
+        ctx.font = `700 ${Math.round(26 * sf)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillStyle = '#2c2c2a';
+        const title = wrapupFitLines(ctx, b.title || 'Untitled', tw - (pw ? pw + 8 * sf : 0), 1)[0];
+        ctx.fillText(title, tx, tc);
         if (year) {
-          const px = Math.round(tx + ctx.measureText(title).width + 6);
-          ctx.save();
-          const py = Math.round(mid - 37);
-          ctx.beginPath(); ctx.roundRect(px, py, pw, 24, 12);
+          const px = Math.round(tx + ctx.measureText(title).width + 8 * sf), ph = 28 * sf;
+          ctx.beginPath(); ctx.roundRect(px, tc - ph / 2, pw, ph, ph / 2);
           ctx.fillStyle = accent; ctx.fill();
-          ctx.restore();
-          ctx.font = '700 15px Outfit, sans-serif';
-          ctx.fillStyle = getContrastTextColor(accent);
-          ctx.fillText(year, px + 8, py + 17);
+          ctx.font = `700 ${pf}px Outfit, sans-serif`;
+          ctx.fillStyle = onAccent;
+          ctx.textAlign = 'center';
+          ctx.fillText(year, px + pw / 2, tc + 1);
+          ctx.textAlign = 'left';
         }
-        ctx.font = '500 18px Outfit, sans-serif';
+        ctx.font = `500 ${Math.round(22 * sf)}px Outfit, sans-serif`;
         ctx.fillStyle = '#62626B';
-        ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', tw, 1)[0], tx, mid + 11);
-        ctx.font = '500 18px Outfit, sans-serif';
-        ctx.fillStyle = '#62626B';
-        if (b.totalPages) ctx.fillText(`${b.totalPages} pages`, tx, mid + 33);
+        ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', x + 452 - tx, 1)[0], tx, cy - 3.7 * sf);
+        if (b.totalPages) ctx.fillText(`${b.totalPages} pages`, tx, cy + 26.3 * sf);
+        ctx.textBaseline = 'alphabetic';
         if (row < rows - 1 && i < shown - 1) {
           ctx.fillStyle = 'rgba(0,0,0,0.08)';
           ctx.fillRect(x, y + pitch, 452, 1);
@@ -5371,27 +5388,19 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
         }
         ctx.restore();
 
-        // title (max 2 lines); author and rating stay on fixed lines so rows align
+        const rv = Number(b.rating) || 0;
+        if (rv > 0) drawRatingRibbon(x, y, cvW, rv);
+
+        // title (max 2 lines); the author sits right under the last title line
         const mx = x + cvW / 2, textW = 188;
         ctx.textAlign = 'center';
         ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
         ctx.fillStyle = '#2c2c2a';
-        wrapupFitLines(ctx, b.title || 'Untitled', textW, 2).forEach((l, li) => ctx.fillText(l, mx, y + cvH + 31 + li * 25));
+        const tl2 = wrapupFitLines(ctx, b.title || 'Untitled', textW, 2);
+        tl2.forEach((l, li) => ctx.fillText(l, mx, y + cvH + 31 + li * 25));
         ctx.font = '500 15px Outfit, sans-serif';
         ctx.fillStyle = '#71717A';
-        ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', textW, 1)[0], mx, y + cvH + 80);
-        const rv = Number(b.rating) || 0;
-        if (rv > 0) {
-          const label = rv.toFixed(1);
-          ctx.font = '700 17px Outfit, sans-serif';
-          const lw = ctx.measureText(label).width, sr = 9;
-          const startX = mx - (sr * 2 + 5 + lw) / 2;
-          drawStar(startX + sr, y + cvH + 99, sr);
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#CA8A04';
-          ctx.fillText(label, startX + sr * 2 + 5, y + cvH + 105);
-          ctx.textAlign = 'center';
-        }
+        ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', textW, 1)[0], mx, y + cvH + 31 + (tl2.length - 1) * 25 + 24);
       });
 
       // ----- "ALSO FINISHED" card: two columns, one line per book -----
@@ -5426,7 +5435,9 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       ctx.fillStyle = accent;
       ctx.fill();
       ctx.restore();
-      ctx.fillStyle = accentTxt;
+      // pill background = accent at 60% over white; keep accentTxt only if it stays readable on it
+      const pillBg = blendOnWhiteHex(accent, 0.6);
+      ctx.fillStyle = contrastRatioHex(accentTxt, pillBg) >= 4.5 ? accentTxt : bestTextOn(pillBg);
       drawTracked(divText, cx, cardTop + 7, divSp);
 
       const colX = [96, 558], colW = 426;
@@ -5516,18 +5527,39 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
         let chV = Math.min(cellWmin * 0.9 * 1.5, 1300);
         while (chV >= MIN_CH) {
           const sf = scaleFor(chV, cellWmin, 230);
-          const textH = 14 + Math.round(32 * sf) * 2 + 10 + Math.round(21 * sf) + 8 + Math.round(20 * sf);
+          const textH = 14 + Math.round(32 * sf) * 2 + 10 + Math.round(21 * sf);
           if (chV + textH <= rowH - VPAD) break;
           chV -= 4;
         }
         if (chV >= MIN_CH) {
           const svf = scaleFor(chV, cellWmin, 230);
-          const occ = chV + 14 + Math.round(32 * svf) * 2 + 10 + Math.round(21 * svf) + 8 + Math.round(20 * svf);
+          const occ = chV + 14 + Math.round(32 * svf) * 2 + 10 + Math.round(21 * svf);
           const cand = { mode: 'v', cols: kmax, rows, gap, pad: 0, ch: chV, cw: chV * 2 / 3, score: chV * Math.min(1, occ / usable) * pen * 0.95 };
           if (!best || cand.score > best.score) best = cand;
         }
       }
       return best;
+    }
+
+    // Rating badge on a cover: white bookmark ribbon (78% opaque) hanging from the top edge, yellow star + dark number
+    function drawRatingRibbon(cx0, cy0, coverW, rating) {
+      const w = coverW * 0.27, h = w * 1.55;
+      const rx = cx0 + coverW - coverW * 0.095 - w, ry = cy0;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(rx, ry); ctx.lineTo(rx + w, ry); ctx.lineTo(rx + w, ry + h);
+      ctx.lineTo(rx + w / 2, ry + h * 0.82); ctx.lineTo(rx, ry + h); ctx.closePath();
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.fill();
+      ctx.restore();
+      drawStar(rx + w / 2, ry + w * 0.36, w * 0.19);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `800 ${Math.round(w * 0.375)}px Outfit, sans-serif`;
+      ctx.fillStyle = '#2c2c2a';
+      ctx.fillText(rating.toFixed(1), rx + w / 2, ry + w * 0.81);
+      ctx.restore();
     }
 
     let plan = planLayout(n, bottomLimit - listTop);
@@ -5599,7 +5631,7 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       const authorSize = Math.round(21 * sf), ratingSize = Math.round(20 * sf);
       const ratingVal = Number(b.rating) || 0;
       const hasRating = ratingVal > 0;
-      const tail = 10 + authorSize + (hasRating ? 8 + ratingSize : 0);
+      const tail = 10 + authorSize;
       const maxLines = horiz ? clampN(Math.floor((ch - tail) / titleLH), 1, 4) : 2;
       ctx.font = `700 ${titleSize}px "Plus Jakarta Sans", sans-serif`;
       const tl = wrapupFitLines(ctx, b.title || 'Untitled', tw, maxLines);
@@ -5628,6 +5660,7 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
         align = 'center';
       }
       drawCover(img, b, coverX, coverY);
+      if (hasRating) drawRatingRibbon(coverX, coverY, cw, ratingVal);
 
       ctx.textAlign = align;
       ctx.font = `700 ${titleSize}px "Plus Jakarta Sans", sans-serif`;
@@ -5639,18 +5672,6 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       const al = wrapupFitLines(ctx, b.author || 'Unknown author', tw, 1);
       ctx.fillText(al[0], tx, ty + authorSize * 0.85);
       ty += authorSize;
-      if (hasRating) {
-        const starR = ratingSize * 0.52;
-        const label = `${ratingVal.toFixed(1)}/10`;
-        ctx.font = `600 ${ratingSize}px Outfit, sans-serif`;
-        const labelW = ctx.measureText(label).width;
-        const rowW = starR * 2 + 8 + labelW;
-        const startX = horiz ? tx : tx - rowW / 2;
-        drawStar(startX + starR, ty + 8 + ratingSize * 0.52, starR);
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#CA8A04';
-        ctx.fillText(label, startX + starR * 2 + 8, ty + 8 + ratingSize * 0.85);
-      }
       ctx.textAlign = 'center';
     }
 
