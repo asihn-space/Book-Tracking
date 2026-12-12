@@ -276,21 +276,35 @@
   .mc-wiggle i { animation: mc-wig 1s ease 0.3s; }
   @keyframes mc-wig { 30% { translate: 0 -5px; rotate: -8deg; } 65% { translate: 0 1px; rotate: 5deg; } }
   @media (prefers-reduced-motion: reduce) { .mc-wiggle i { animation: none; } }
-  .mc-screen { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; background: #F8F6F3; color: #2c2c2a; font-family: Outfit, sans-serif; text-align: center; padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px calc(env(safe-area-inset-bottom, 0px) + 28px); }
-  .mc-head { display: flex; align-items: center; justify-content: space-between; max-width: 520px; margin: 0 auto; }
-  .mc-head h2 { margin: 0; font-size: 20px; }
-  .mc-x { background: none; border: 0; color: inherit; padding: 8px; cursor: pointer; }
-  .mc-stage { position: relative; height: 225px; max-width: 520px; margin: 12px auto 0; overflow: hidden; touch-action: pan-y; user-select: none; cursor: grab; }
-  .mc-card { position: absolute; left: 50%; top: 15px; width: 130px; height: 195px; margin-left: -65px; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+  .mc-screen { --mc-deep: #4F6865; --mc-deep: color-mix(in srgb, var(--accent-dark) 70%, #000); position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #F8F6F3; color: #2c2c2a; font-family: Outfit, sans-serif; text-align: center; padding-top: env(safe-area-inset-top, 0px); user-select: none; -webkit-user-select: none; }
+  .mc-screen, .mc-screen * { touch-action: pan-y; }
+  .mc-screen > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; flex-shrink: 0; }
+  .mc-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0 24px; }
+  .mc-head h2 { margin: 0; font-family: var(--font-script); font-size: 32px; font-weight: 400; }
+  .mc-x { width: 44px; height: 44px; background: none; border: 0; color: inherit; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .mc-info { padding: 22px 24px 0; }
+  .mc-title { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.2; }
+  .mc-author { margin: 4px 0 14px; font-size: 15px; line-height: 1.5; color: var(--mc-deep); }
+  .mc-span { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 320px; margin: 0 auto; font-size: 12px; color: #5f5f66; white-space: nowrap; }
+  .mc-span i { flex: 1; height: 1px; background: var(--accent); }
+  .mc-span em { font-style: normal; font-weight: 500; color: var(--mc-deep); border: 1px solid var(--accent); border-radius: 20px; padding: 3px 10px; }
+  .mc-sheet { flex: 1 0 auto; padding: 30px 20px 16px; }
+  .mc-section { position: relative; background: #fff; border: 1px solid var(--accent); border-radius: 18px; padding: 25px 22px 20px; margin-bottom: 28px; }
+  .mc-section.mc-quotes { background: #fff; background: color-mix(in srgb, var(--accent) 28%, #fff); }
+  .mc-section h3 { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0; padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--accent-contrast); font-size: 13px; font-weight: 500; line-height: 24px; }
+  .mc-note { font-family: 'Noto Serif', serif; font-size: 12px; font-weight: 400; line-height: 1.75; }
+  .mc-note .para { display: block; }
+  .mc-note .para + .para { margin-top: 10px; }
+  .mc-review { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  .mc-note + .mc-note::before { content: '\25C6'; display: block; margin: 8px; font-size: 8px; color: var(--mc-deep); }
+  .mc-none { margin: 0 0 16px; font-size: 13px; color: #71717A; }
+  .mc-count { margin: 0; font-size: 12px; color: #5f5f66; }
+  .mc-screen > .mc-stage { position: sticky; bottom: 0; z-index: 2; height: calc(180px + env(safe-area-inset-bottom, 0px)); overflow: hidden; cursor: grab; background: linear-gradient(rgba(248,246,243,0), #F8F6F3 35%); }
+  .mc-card { position: absolute; left: 50%; top: 22px; width: 96px; height: 144px; margin-left: -48px; border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 8px 18px rgba(0,0,0,0.25); transition: transform 0.35s, visibility 0.35s; }
   .mc-card > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-  .mc-info { max-width: 400px; margin: 0 auto; }
-  .mc-info p { margin: 4px 0; }
-  .mc-title { font-size: 19px; font-weight: 700; }
-  .mc-author, .mc-label { font-size: 13px; color: #71717A; }
-  .mc-rating { display: inline-flex; align-items: center; gap: 4px; color: #CA8A04; font-weight: 700; }
-  .mc-info .mc-label { margin-top: 18px; }
-  .mc-body { font-size: 15px; line-height: 1.6; }
-  .mc-quote { font-family: 'Noto Serif', serif; font-size: 14px; margin-top: 10px; }
+  .mc-card > .mc-ribbon { inset: 0 8px auto auto; width: 28px; height: 43.4px; z-index: 3; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+  .mc-empty { margin-top: 40px; color: #71717A; }
+  @media (prefers-reduced-motion: reduce) { .mc-card { transition: none; } }
   .welcome-row { margin: 0 0 4px; font-size: 22px; color: var(--text); font-weight: 500; }
   .welcome-face { font-size: 18px; white-space: nowrap; margin-left: 2px; }
   .welcome-name { font-family: var(--font-script); font-size: 30px; font-weight: 400; color: var(--accent-text); margin-left: 3px; }
@@ -1472,83 +1486,81 @@ function openCarousel() {
     const quotes = (b.quotes || []).filter(q => q && q.trim());
     return { b, last: latest(b), rating: Number(latest(b).rating) || 0, review, quotes };
   });
+  const ribbon = r => r ? `<svg class="mc-ribbon" viewBox="0 0 40 62" role="img" aria-label="Rating ${r.toFixed(1)}"><path d="M0 0H40V62L20 51L0 62Z" fill="#fff"/><path d="M20 6l2.4 5 5.5.7-4 3.8 1 5.5-4.9-2.7-4.9 2.7 1-5.5-4-3.8 5.5-.7z" fill="#EAB308"/><text x="20" y="37" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="15" fill="#2c2c2a">${r.toFixed(1)}</text></svg>` : '';
   const root = document.createElement('div');
   root.className = 'mc-screen';
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'My Carousel');
   root.innerHTML = `<div class="mc-head"><h2>My Carousel</h2><button type="button" class="mc-x" aria-label="Close">${ICONS.x}</button></div>`
-    + (N ? `<div class="mc-stage" tabindex="0">${list.map(b => `<div class="mc-card">${renderCoverPlaceholder(b.title)}${b.coverUrl ? `<img class="cover-img-layer" draggable="false" src="${esc(b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}</div>`).join('')}</div><div class="mc-info"></div>` : '<p class="mc-empty">No finished books yet.</p>');
+    + (N ? `<div class="mc-info"></div><div class="mc-sheet"></div><div class="mc-stage" tabindex="0">${items.map(it => `<div class="mc-card">${renderCoverPlaceholder(it.b.title)}${it.b.coverUrl ? `<img class="cover-img-layer" draggable="false" src="${esc(it.b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}${ribbon(it.rating)}</div>`).join('')}</div>` : '<p class="mc-empty">No finished books yet.</p>');
   document.body.appendChild(root);
   const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
-  let raf = 0;
-  const close = () => { cancelAnimationFrame(raf); root.remove(); document.body.style.overflow = overflow; document.removeEventListener('keydown', key); };
+  let i = 0;
+  const mod = n => ((n % N) + N) % N;
+  const close = () => { root.remove(); document.body.style.overflow = overflow; document.removeEventListener('keydown', key); };
   const key = e => {
     if (e.key === 'Escape') close();
-    if (N && e.key === 'ArrowRight') go(Math.round(p) + 1);
-    if (N && e.key === 'ArrowLeft') go(Math.round(p) - 1);
+    if (N && e.key === 'ArrowRight') go(i + 1);
+    if (N && e.key === 'ArrowLeft') go(i - 1);
   };
   document.addEventListener('keydown', key);
   root.querySelector('.mc-x').onclick = close;
   if (!N) return;
 
-  const stage = root.querySelector('.mc-stage'), info = root.querySelector('.mc-info');
-  const cards = [...stage.children];
-  const STEP = 100, mod = n => ((n % N) + N) % N;
-  let p = 0, v = 0, x = null, startX = 0, t = 0, shown = -1;
+  const info = root.querySelector('.mc-info'), sheet = root.querySelector('.mc-sheet');
+  const cards = [...root.querySelector('.mc-stage').children];
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = d => { const [y, m, dd] = d.split('-').map(Number); return `${dd} ${MON[m - 1]} ${y}`; };
   function text() {
-    const it = items[shown];
+    const it = items[i];
     const { startDate, endDate } = it.last;
-    const fmt = (d, o) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', o);
-    const full = { day: 'numeric', month: 'short', year: 'numeric' };
     let when = '';
     if (startDate && endDate && startDate <= endDate) {
       const days = daysBetween(startDate, endDate);
-      const from = startDate === endDate ? '' : fmt(startDate, startDate.slice(0, 4) === endDate.slice(0, 4) ? { day: 'numeric', month: 'short' } : full) + ' \u2013 ';
-      when = `${from}${fmt(endDate, full)} \u00B7 ${days} day${days === 1 ? '' : 's'}`;
-    } else if (endDate) when = `Finished ${fmt(endDate, full)}`;
-    info.innerHTML = `<p class="mc-title">${esc(it.b.title)}</p><p class="mc-author">${esc(it.b.author)}</p>`
-      + (it.rating ? `<p class="mc-rating">${ICONS.star}${it.rating.toFixed(1)}</p>` : '')
-      + (when ? `<p class="mc-author">${when}</p>` : '')
-      + (it.review ? `<p class="mc-label">What Stayed</p><div class="mc-body">${escParas(it.review)}</div>` : '')
-      + (it.quotes.length ? `<p class="mc-label">Quotes</p>${it.quotes.map(q => `<div class="mc-body mc-quote">${escParas(q, '\u201C', '\u201D')}</div>`).join('')}` : '')
-      + (it.review || it.quotes.length ? '' : '<p class="mc-label">No notes for this book yet.</p>');
+      when = `<div class="mc-span">${day(startDate)}<i></i><em>${days} day${days === 1 ? '' : 's'}</em><i></i>${day(endDate)}</div>`;
+    } else if (endDate) when = `<div class="mc-span"><i></i><em>Finished ${day(endDate)}</em><i></i></div>`;
+    info.innerHTML = `<p class="mc-title">${esc(it.b.title)}</p><p class="mc-author">${esc(it.b.author)}</p>${when}`;
+    sheet.innerHTML = (it.review ? `<div class="mc-section"><h3>What Stayed</h3><div class="mc-note mc-review" lang="${/\b(yang|dan|aku|tidak)\b/i.test(it.review) ? 'id' : 'en'}">${escParas(it.review)}</div></div>` : '')
+      + (it.quotes.length ? `<div class="mc-section mc-quotes"><h3>Quotes</h3>${it.quotes.map(q => `<div class="mc-note">${escParas(q, '\u201C', '\u201D')}</div>`).join('')}</div>` : '')
+      + (it.review || it.quotes.length ? '' : '<p class="mc-none">No notes for this book yet.</p>')
+      + `<p class="mc-count">${i + 1} of ${N}</p>`;
   }
   function draw() {
-    cards.forEach((c, i) => {
-      let d = mod(i - p); if (d > N / 2) d -= N;
+    cards.forEach((c, k) => {
+      let d = mod(k - i); if (d > N / 2) d -= N;
       const a = Math.abs(d);
-      c.style.display = a > 3 ? 'none' : '';
-      c.style.transform = `translateX(${d * STEP}px) perspective(700px) rotateY(${Math.max(-35, Math.min(35, -d * 28))}deg) scale(${Math.max(0.55, 1 - a * 0.18)})`;
-      c.style.zIndex = 100 - Math.round(a * 10);
-      c.style.opacity = Math.max(0, Math.min(1, 3 - a));
+      c.style.visibility = a > 3 ? 'hidden' : 'visible';
+      c.style.transform = `translate(${d * 68}px, ${a * a * 9 - (d ? 0 : 8)}px) rotate(${d * 9}deg)`;
+      c.style.zIndex = Math.max(0, 10 - a);
     });
-    const now = mod(Math.round(p));
-    if (now !== shown) { shown = now; text(); }
   }
-  function go(to) {
-    cancelAnimationFrame(raf);
-    (function frame() {
-      p += (to - p) * 0.12;
-      if (Math.abs(to - p) < 0.002) p = to; else raf = requestAnimationFrame(frame);
-      draw();
-    })();
+  function go(n) {
+    n = mod(n);
+    if (n === i) return;
+    i = n; text(); draw(); root.scrollTop = 0;
   }
-  stage.onpointerdown = e => { cancelAnimationFrame(raf); x = startX = e.clientX; t = e.timeStamp; v = 0; stage.setPointerCapture(e.pointerId); };
-  stage.onpointermove = e => {
-    if (x === null) return;
-    const d = -(e.clientX - x) / STEP;
-    v = d / Math.max(8, e.timeStamp - t); x = e.clientX; t = e.timeStamp; p += d; draw();
+
+  // Swipe di mana saja. Geser panjang melompati beberapa buku (di area cover lebih rapat).
+  let x = null, y = 0, from = 0, gap = 90, card = -1, swiped = false;
+  root.onpointerdown = e => {
+    if (!e.isPrimary) return;
+    x = e.clientX; y = e.clientY; from = i; swiped = false;
+    gap = e.target.closest('.mc-stage') ? 40 : 90;
+    card = cards.indexOf(e.target.closest('.mc-card'));
   };
-  stage.onpointerup = e => {
-    if (x === null) return;
-    x = null;
-    if (Math.abs(e.clientX - startX) < 6) {
-      const r = stage.getBoundingClientRect(), off = e.clientX - r.left - r.width / 2;
-      return go(Math.round(p) + (Math.abs(off) > 65 ? Math.sign(off) : 0));
-    }
-    go(Math.round(p + (e.timeStamp - t > 80 ? 0 : v * 220)));
+  root.onpointermove = e => {
+    if (x === null || !e.isPrimary) return;
+    if (e.pointerType === 'mouse' && !e.buttons) { x = null; return; }
+    const dx = e.clientX - x, a = Math.abs(dx);
+    if (!swiped && (a < 40 || a < Math.abs(e.clientY - y))) return;
+    swiped = true;
+    go(from - Math.sign(dx) * (a < 40 ? 0 : 1 + Math.floor((a - 40) / gap)));
   };
-  stage.onpointercancel = () => { x = null; go(Math.round(p)); };
-  draw();
+  root.onpointerup = root.onpointercancel = () => { x = null; };
+  root.addEventListener('click', e => {
+    if (swiped) { swiped = false; e.stopPropagation(); return; }
+    if (card >= 0 && e.target.closest('.mc-card')) go(card);
+  }, true);
+  text(); draw();
 }
 
 function renderHome() {
