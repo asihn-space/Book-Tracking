@@ -5541,7 +5541,7 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       return best;
     }
 
-    // Rating badge on a cover: accent bookmark ribbon hanging from the top edge, star + number in the contrast color
+    // Rating badge on a cover: solid white bookmark ribbon hanging from the top edge, yellow star + dark number
     function drawRatingRibbon(cx0, cy0, coverW, rating) {
       const w = coverW * 0.27, h = w * 1.55;
       const rx = cx0 + coverW - coverW * 0.095 - w, ry = cy0;
@@ -5549,16 +5549,15 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       ctx.beginPath();
       ctx.moveTo(rx, ry); ctx.lineTo(rx + w, ry); ctx.lineTo(rx + w, ry + h);
       ctx.lineTo(rx + w / 2, ry + h * 0.82); ctx.lineTo(rx, ry + h); ctx.closePath();
-      ctx.fillStyle = accent;
+      ctx.fillStyle = '#FFFFFF';
       ctx.fill();
       ctx.restore();
-      const onAcc = getContrastTextColor(accent);
-      drawStar(rx + w / 2, ry + w * 0.36, w * 0.19, onAcc);
+      drawStar(rx + w / 2, ry + w * 0.36, w * 0.19);
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = `800 ${Math.round(w * 0.375)}px Outfit, sans-serif`;
-      ctx.fillStyle = onAcc;
+      ctx.fillStyle = '#2c2c2a';
       ctx.fillText(rating.toFixed(1), rx + w / 2, ry + w * 0.81);
       ctx.restore();
     }
