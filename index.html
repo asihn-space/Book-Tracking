@@ -28,6 +28,23 @@
   .writer textarea { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; border: none; outline: none; resize: none; background: transparent; padding: 18px 18px; font: 16px/1.8 var(--font-body); color: var(--text); }
   .writer textarea:focus-visible { outline: none; }
   .writer-count { padding: 8px 18px calc(10px + env(safe-area-inset-bottom)); font-size: 11px; color: var(--text-faint); }
+  .quote-page { display: block; text-align: right; font-size: 11px; color: var(--text-faint); margin-top: 4px; }
+  .writer-page { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-soft); }
+  .writer-page input { width: 90px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font: 14px var(--font-body); color: var(--text); }
+  .writer-draft { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-soft); }
+  .writer-draft p { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .writer-draft button { background: none; border: none; padding: 4px 0; font: 600 13px var(--font-body); color: var(--accent-text); cursor: pointer; }
+  .quotes-box { display: block; width: 100%; text-align: left; padding: 10px 12px; min-height: 58px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font: 14px var(--font-body); color: var(--text); cursor: pointer; }
+  .quotes-box-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .quotes-box-empty { color: var(--text-faint); }
+  .quotes-box-more { display: block; margin-top: 4px; font-size: 12px; color: var(--accent-text); }
+  .writer-list { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .writer-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); margin-bottom: 12px; }
+  .writer .writer-card textarea { display: block; flex: none; min-height: 130px; overflow: hidden; padding: 14px; }
+  .writer-card-foot { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-soft); }
+  .writer-card-foot input { width: 90px; margin-left: 6px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font: 14px var(--font-body); color: var(--text); }
+  .writer-card-foot button { background: none; border: none; font: 500 13px var(--font-body); color: var(--text-soft); cursor: pointer; }
+  .writer-add { width: 100%; padding: 12px; border-radius: 12px; border: 1px dashed var(--border); background: none; font: 600 14px var(--font-body); color: var(--accent-text); cursor: pointer; }
 </style>
 <style>
   :root {
@@ -710,7 +727,7 @@
   .hist-sum-right .status-mini { margin: 0; }
   .review-cycle { margin: 0; }
   .review-cycle + .review-cycle { margin-top: 14px; padding-top: 14px; border-top: 1px solid #D4D4D8; }
-  .review-quote + .review-quote { margin-top: 14px; padding-top: 14px; border-top: 1px solid #D4D4D8; }
+  .review-quote + .review-quote, .quote-page + .review-quote { margin-top: 14px; padding-top: 14px; border-top: 1px solid #D4D4D8; }
   .review-sub { font-size: 11px; font-weight: 500; color: var(--text-soft); margin: 0 0 4px; }
 
   .form-cycle-note { font-size: 12px; line-height: 1.5; color: var(--text-soft); background: #F4F4F5; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; }
@@ -735,7 +752,7 @@ const NAME_KEY = 'reading-log-v2-name';
 const TARGETS_KEY = 'reading-log-v2-targets';
 const WELCOME_FACES = ['(„• ֊ •„)੭', '(❀❛ ֊ ❛„)♡', '⸜(｡˃ ᵕ ˂ )⸝♡', '≽^•⩊•^≼'];
 const WELCOME_FACE = WELCOME_FACES[Math.floor(Math.random() * WELCOME_FACES.length)];
-const emptyForm = { title:'', author:'', translator:'', publisher:'', language:'', country:'', originYear:'', isbn:'', coverUrl:'', startDate:'', endDate:'', currentPage:'', totalPages:'', rating:7, review:'', status:'tbr', format:'Physical', quotes: [], history: [], pastReads: [] };
+const emptyForm = { title:'', author:'', translator:'', publisher:'', language:'', country:'', originYear:'', isbn:'', coverUrl:'', startDate:'', endDate:'', currentPage:'', totalPages:'', rating:7, review:'', quotePages: [], status:'tbr', format:'Physical', quotes: [], history: [], pastReads: [] };
 
 const ACCENT = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#B9D9D5';
 
@@ -2010,7 +2027,7 @@ function renderDetailModal(book) {
           <div><span class="label">${hasPast ? 'First Finished' : 'Finished'}</span> ${formatDate(shownEnd)}</div>
         </div>
         ${renderReviewBox(book)}
-        ${(book.quotes && book.quotes.filter(q => q && q.trim()).length) ? `<div class="review-box" style="margin-top:12px;"><p class="review-heading">Quotes</p>${book.quotes.filter(q => q && q.trim()).map(q => `<p class="review-text review-quote">${escParas(q.trim(), '"', '"')}</p>`).join('')}</div>` : ''}
+        ${(book.quotes && book.quotes.filter(q => q && q.trim()).length) ? `<div class="review-box" style="margin-top:12px;"><p class="review-heading">Quotes</p>${book.quotes.map((q, i) => (q && q.trim()) ? `<p class="review-text review-quote">${escParas(q.trim(), '"', '"')}</p>${(book.quotePages || [])[i] ? `<span class="quote-page">p. ${esc(book.quotePages[i])}</span>` : ''}` : '').join('')}</div>` : ''}
         <div class="action-row">
           <button class="btn-ghost" data-action="edit" data-id="${book.id}">${ICONS.edit} Edit</button>
           ${confirming ? `
@@ -3427,8 +3444,8 @@ function shuffleQuotesLayout(count) {
 function buildQuotesList() {
   const list = [];
   state.books.forEach(b => {
-    (b.quotes || []).forEach(q => {
-      if (q && q.trim()) list.push({ text: q.trim(), bookTitle: b.title, author: b.author, coverUrl: b.coverUrl || '' });
+    (b.quotes || []).forEach((q, i) => {
+      if (q && q.trim()) list.push({ page: (b.quotePages || [])[i] || '', text: q.trim(), bookTitle: b.title, author: b.author, coverUrl: b.coverUrl || '' });
     });
   });
   return list;
@@ -3491,6 +3508,7 @@ function renderQuoteExpandSheet(index) {
         <span class="quote-expand-mark">${ICONS.quote}</span>
         <p class="quote-expand-text">${escParas(q.text)}</p>
         <span class="quote-expand-book">${esc(q.bookTitle)}</span>
+        ${q.page ? `<span class="quote-expand-author">p. ${esc(q.page)}</span>` : ''}
         ${q.author && q.author.trim() ? `<span class="quote-expand-author">${esc(q.author.trim())}</span>` : ''}
       </div>
     </div>`;
@@ -3589,14 +3607,13 @@ function renderForm() {
           <label class="field"><span class="field-label">What Stayed</span><textarea id="f-review" readonly rows="4" placeholder="Your brief thoughts about this book...">${esc(f.review)}</textarea></label>
           <div class="field">
             <span class="field-label">Quotes</span>
-            <div id="quotes-list">
-              ${quotesArr.map((q, i) => `
-                <div class="quote-input-row">
-                  <textarea readonly class="f-quote-input" data-index="${i}" rows="2" placeholder="A favorite line from this book...">${esc(q)}</textarea>
-                  ${quotesArr.length > 1 ? `<button type="button" class="quote-remove-btn" data-action="remove-quote" data-index="${i}" aria-label="Remove quote">${ICONS.x}</button>` : ''}
-                </div>`).join('')}
-            </div>
-            <button type="button" class="btn-secondary-sm" data-action="add-quote" style="margin-top:2px;">${ICONS.plus} Add quote</button>
+            <button type="button" id="quotes-box" class="quotes-box">
+              ${(() => {
+                const filled = quotesArr.filter(q => q && q.trim());
+                if (!filled.length) return '<span class="quotes-box-empty">A favorite line from this book...</span>';
+                return `<span class="quotes-box-text">${esc(filled[0])}</span>${filled.length > 1 ? `<span class="quotes-box-more">+${filled.length - 1} more</span>` : ''}`;
+              })()}
+            </button>
           </div>
           <div class="form-actions">
             <button type="button" id="cancel-form" class="btn">Cancel</button>
@@ -7278,6 +7295,9 @@ function attachHandlers() {
         const idx = Number(el.getAttribute('data-index'));
         const current = (state.form.quotes && state.form.quotes.length) ? state.form.quotes : [''];
         state.form.quotes = current.filter((_, i2) => i2 !== idx);
+        const pages = current.map((_, i2) => (state.form.quotePages || [])[i2] || '');
+        state.form.quotePages = pages.filter((_, i2) => i2 !== idx);
+        for (let i2 = idx; i2 < current.length; i2++) clearDrafts((state.editingId || 'new') + ':q' + i2, true);
         render();
       });
     }
@@ -7343,7 +7363,10 @@ function attachHandlers() {
       if (state.form.status !== 'done') state.form.endDate = '';
       // Saved as TBR: this attempt never happened, so start date and page progress reset too.
       if (state.form.status === 'tbr') { state.form.startDate = ''; state.form.currentPage = ''; }
-      state.form.quotes = (state.form.quotes || []).map(q => (q || '').trim()).filter(Boolean);
+      const quotePairs = (state.form.quotes || []).map((q, i) => [(q || '').trim(), ((state.form.quotePages || [])[i] || '').trim()]).filter(p => p[0]);
+      state.form.quotes = quotePairs.map(p => p[0]);
+      state.form.quotePages = quotePairs.map(p => p[1]);
+      clearDrafts((state.editingId || 'new') + ':');
       const wasDoneBefore = state.editingId ? getBookStatus(state.books.find(b => b.id === state.editingId)) === 'done' : false;
       const isDoneNow = state.form.status === 'done';
       let savedBook;
@@ -7485,6 +7508,20 @@ document.addEventListener('touchmove', function (e) { if (e.touches && e.touches
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
 document.addEventListener('wheel', function (e) { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
+// ---------- Drafts: typed text is kept on the device until the book is saved ----------
+const DRAFT_KEY = 'bt-writer-drafts';
+function readDrafts() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}; } catch (e) { return {}; }
+}
+function writeDrafts(d) {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {}
+}
+function clearDrafts(start, exact) {
+  const d = readDrafts();
+  Object.keys(d).forEach(k => { if (exact ? k === start : k.startsWith(start)) delete d[k]; });
+  writeDrafts(d);
+}
+
 // ---------- Full screen editor for What Stayed and Quotes ----------
 (function initWriter() {
   let box = null;
@@ -7496,45 +7533,134 @@ document.addEventListener('wheel', function (e) { if (e.ctrlKey) e.preventDefaul
   }
   function close(fromBack) {
     if (!box) return;
+    const wasQuotes = !!box.querySelector('.writer-list');
     box.remove();
     box = null;
+    if (wasQuotes && state.showForm) render();
     if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }
     if (!fromBack && history.state && history.state.writer) history.back();
   }
-  function open(source) {
-    const isReview = source.id === 'f-review';
-    const index = source.getAttribute('data-index');
-    const selector = isReview ? '#f-review' : '.f-quote-input[data-index="' + index + '"]';
+  function shell(title) {
     box = document.createElement('div');
     box.className = 'writer';
-    box.innerHTML = '<div class="writer-head"><i></i><span></span><button type="button">Done</button></div><textarea></textarea><div class="writer-count"></div>';
-    box.querySelector('span').textContent = isReview ? 'What Stayed' : 'Quote ' + (Number(index) + 1);
-    const area = box.querySelector('textarea');
-    const count = box.querySelector('.writer-count');
+    box.innerHTML = '<div class="writer-head"><i></i><span></span><button type="button">Done</button></div>';
+    box.querySelector('span').textContent = title;
+    box.querySelector('button').addEventListener('click', () => close(false));
+    document.body.appendChild(box);
+    history.pushState({ writer: true }, '');
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
+  }
+  function draftBar(preview, locked, onRestore, onDiscard) {
+    const bar = document.createElement('div');
+    bar.className = 'writer-draft';
+    bar.innerHTML = '<p></p><button type="button">Restore</button><button type="button">Discard</button>';
+    bar.querySelector('p').textContent = 'Unsaved draft: ' + preview;
+    locked.inert = true;
+    const [restore, discard] = bar.querySelectorAll('button');
+    const done = () => { bar.remove(); locked.inert = false; };
+    restore.addEventListener('click', () => { done(); onRestore(); });
+    discard.addEventListener('click', () => { done(); onDiscard(); });
+    box.insertBefore(bar, box.children[1]);
+  }
+  function openReview(source) {
+    shell('What Stayed');
+    const area = document.createElement('textarea');
+    const count = document.createElement('div');
+    count.className = 'writer-count';
+    box.append(area, count);
     area.value = source.value;
     area.placeholder = source.placeholder;
+    const key = (state.editingId || 'new') + ':review';
     function updateCount() {
       const n = area.value.trim() ? area.value.trim().split(/\s+/).length : 0;
       count.textContent = n + (n === 1 ? ' word' : ' words');
     }
-    area.addEventListener('input', () => {
+    function toForm() {
       updateCount();
-      const target = document.querySelector(selector);
-      if (!target) return;
-      target.value = area.value;
-      target.dispatchEvent(new Event('input', { bubbles: true }));
+      state.form.review = area.value;
+      const target = document.getElementById('f-review');
+      if (target) target.value = area.value;
+    }
+    area.addEventListener('input', () => {
+      toForm();
+      const d = readDrafts();
+      d[key] = { text: area.value };
+      writeDrafts(d);
     });
-    box.querySelector('button').addEventListener('click', () => close(false));
-    document.body.appendChild(box);
     updateCount();
-    history.pushState({ writer: true }, '');
-    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
-    area.focus();
-    area.setSelectionRange(area.value.length, area.value.length);
+    const draft = readDrafts()[key];
+    if (draft && draft.text && draft.text.trim() && draft.text !== area.value) {
+      draftBar(draft.text, area,
+        () => { area.value = draft.text; toForm(); area.focus(); },
+        () => { clearDrafts(key, true); area.focus(); });
+    } else {
+      area.focus();
+      area.setSelectionRange(area.value.length, area.value.length);
+    }
+  }
+  function openQuotes() {
+    shell('Quotes');
+    const list = document.createElement('div');
+    list.className = 'writer-list';
+    box.appendChild(list);
+    const key = (state.editingId || 'new') + ':quotes';
+    let items = (state.form.quotes && state.form.quotes.length ? state.form.quotes : [''])
+      .map((text, i) => ({ text, page: (state.form.quotePages || [])[i] || '' }));
+    const filled = arr => JSON.stringify(arr.filter(q => q.text.trim()).map(q => [q.text, q.page]));
+    function toForm() {
+      state.form.quotes = items.map(q => q.text);
+      state.form.quotePages = items.map(q => q.page);
+    }
+    function save() {
+      toForm();
+      const d = readDrafts();
+      d[key] = { items };
+      writeDrafts(d);
+    }
+    function grow(el) {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+    function draw(focusIndex) {
+      list.innerHTML = '';
+      items.forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = 'writer-card';
+        card.innerHTML = '<textarea rows="4" placeholder="A favorite line from this book..."></textarea><div class="writer-card-foot"><label>Page <input type="text" inputmode="numeric" placeholder="Optional"></label><button type="button">Remove</button></div>';
+        const area = card.querySelector('textarea');
+        const page = card.querySelector('input');
+        const remove = card.querySelector('button');
+        area.value = item.text;
+        page.value = item.page;
+        area.addEventListener('input', () => { item.text = area.value; grow(area); save(); });
+        page.addEventListener('input', () => { item.page = page.value; save(); });
+        if (items.length === 1) remove.remove();
+        else remove.addEventListener('click', () => { items.splice(i, 1); save(); draw(); });
+        list.appendChild(card);
+        grow(area);
+        if (i === focusIndex) { area.focus(); area.setSelectionRange(area.value.length, area.value.length); }
+      });
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'writer-add';
+      add.textContent = '+ Add quote';
+      add.addEventListener('click', () => { items.push({ text: '', page: '' }); toForm(); draw(items.length - 1); });
+      list.appendChild(add);
+    }
+    const draft = readDrafts()[key];
+    const hasDraft = draft && draft.items && draft.items.some(q => q.text.trim()) && filled(draft.items) !== filled(items);
+    draw(hasDraft ? undefined : items.length - 1);
+    if (hasDraft) {
+      draftBar(draft.items.find(q => q.text.trim()).text, list,
+        () => { items = draft.items; toForm(); draw(); },
+        () => { clearDrafts(key, true); });
+    }
   }
   document.addEventListener('click', e => {
-    const t = e.target;
-    if (!box && t.matches && t.matches('#f-review, .f-quote-input')) open(t);
+    if (box || !e.target.closest) return;
+    const review = e.target.closest('#f-review');
+    if (review) openReview(review);
+    else if (e.target.closest('#quotes-box')) openQuotes();
   });
   window.addEventListener('popstate', () => close(true));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(false); });
