@@ -5450,7 +5450,7 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       // ----- "ALSO FINISHED" card: two columns, one line per book -----
       const rest = restBooks.length;
       const cardX = 40, cardW = 1000, cardTop = 1420;
-      const listTop = 1463, listH = 368, BASE_PITCH = 46, MIN_PITCH = 30, MORE = 34;
+      const listTop = 1463, listH = 368, BASE_PITCH = 64, MIN_PITCH = 52, MORE = 34;
       let rows = Math.ceil(rest / 2);
       let pitch = Math.min(BASE_PITCH, listH / rows);
       let shownRest = rest;
@@ -5485,34 +5485,49 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       drawTracked(divText, cx, cardTop + 7, divSp);
 
       const colX = [96, 558], colW = 426;
-      const sf = Math.min(1, pitch / 40);
-      restBooks.slice(0, shownRest).forEach((b, i) => {
+      const sf = Math.min(1, pitch / 58);
+      const shownBooks = restBooks.slice(0, shownRest);
+      // one font size per element for the whole card (title, author, rating never differ between rows)
+      const RATE_RES = 72 * sf;
+      const fitSize = (fam, weight, base, min, maxW, texts) => {
+        let size = base;
+        texts.forEach(t => {
+          ctx.font = `${weight} ${base}px ${fam}`;
+          const w = ctx.measureText(t.text).width;
+          const avail = maxW - (t.reserve || 0);
+          if (w > avail) size = Math.min(size, Math.floor(base * avail / w));
+        });
+        return Math.max(min, size);
+      };
+      const titleFs = fitSize('"Plus Jakarta Sans", sans-serif', 700, Math.round(22 * sf), Math.round(17 * sf), colW,
+        shownBooks.map(b => ({ text: b.title || 'Untitled', reserve: (Number(b.rating) || 0) > 0 ? RATE_RES : 0 })));
+      const authorFs = fitSize('Outfit, sans-serif', 500, Math.round(18 * sf), Math.round(15 * sf), colW,
+        shownBooks.map(b => ({ text: b.author || 'Unknown author' })));
+      const rateFs = Math.round(19 * sf);
+      shownBooks.forEach((b, i) => {
         const col = i < rows ? 0 : 1;
         const row = i - col * rows;
         const x0 = colX[col];
         const top = listTop + row * pitch;
-        const base = top + pitch / 2 + 7 * sf;
+        const rowTop = top + (pitch - 58 * sf) / 2;
+        const tBase = rowTop + 25 * sf;
+        const aBase = rowTop + 49 * sf;
         const rv = Number(b.rating) || 0;
-        let ratingW = 0;
-        ctx.textAlign = 'right';
+        // rating: number right-aligned on the title line, star at a fixed spot so every row lines up
         if (rv > 0) {
-          const label = rv.toFixed(1);
-          ctx.font = `700 ${Math.round(18 * sf)}px Outfit, sans-serif`;
+          ctx.textAlign = 'right';
+          ctx.font = `700 ${rateFs}px Outfit, sans-serif`;
           ctx.fillStyle = '#CA8A04';
-          ctx.fillText(label, x0 + colW, base);
-          const lw = ctx.measureText(label).width;
-          drawStar(x0 + colW - lw - 14 * sf, base - 6.5 * sf, 9 * sf);
-          ratingW = lw + 23 * sf;
+          ctx.fillText(rv.toFixed(1), x0 + colW, tBase);
+          drawStar(x0 + colW - 52 * sf, tBase - 6 * sf, 9 * sf);
         }
         ctx.textAlign = 'left';
-        ctx.font = `700 ${Math.round(21 * sf)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.font = `700 ${titleFs}px "Plus Jakarta Sans", sans-serif`;
         ctx.fillStyle = '#2c2c2a';
-        const title = wrapupFitLines(ctx, b.title || 'Untitled', 230, 1)[0];
-        ctx.fillText(title, x0, base);
-        const titleW = ctx.measureText(title).width;
-        ctx.font = `500 ${Math.round(15 * sf)}px Outfit, sans-serif`;
-        ctx.fillStyle = '#71717A';
-        ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', colW - titleW - 12 - ratingW - 14, 1)[0], x0 + titleW + 12, base);
+        ctx.fillText(wrapupFitLines(ctx, b.title || 'Untitled', colW - (rv > 0 ? RATE_RES : 0), 1)[0], x0, tBase);
+        ctx.font = `500 ${authorFs}px Outfit, sans-serif`;
+        ctx.fillStyle = '#62626B';
+        ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', colW, 1)[0], x0, aBase);
         if (row < rows - 1 && i < shownRest - 1) {
           ctx.save();
           ctx.strokeStyle = 'rgba(0,0,0,0.08)';
