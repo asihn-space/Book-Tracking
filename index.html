@@ -1324,8 +1324,7 @@ function rankBy(books, keyFn) {
   return [...map.entries()].sort((a, b) => b[1] - a[1]);
 }
 // Top Author = penulis dengan rata-rata rating tertinggi (bukan paling banyak dibaca).
-// items: [{ authors: [..], rating }]. Penulis dengan >= 2 buku diutamakan supaya satu buku ber-rating tinggi
-// tidak otomatis menang; kalau tidak ada yang punya >= 2 buku, semua penulis ikut dihitung.
+// items: [{ authors: [..], rating }]. Semua penulis eligible, termasuk yang bukunya cuma satu.
 // Kalau seri (rata-rata sama), yang bukunya lebih banyak menang; kalau masih seri, diacak.
 function pickTopAuthorByRating(items) {
   const map = new Map();
@@ -1344,7 +1343,6 @@ function pickTopAuthorByRating(items) {
   });
   let list = [...map.values()].map(e => ({ a: e.a, n: e.n, avg: e.sum / e.n }));
   if (!list.length) return null;
-  if (list.some(e => e.n >= 2)) list = list.filter(e => e.n >= 2);
   const key = e => Math.round(e.avg * 100);
   const bestAvg = Math.max(...list.map(key));
   let tied = list.filter(e => key(e) === bestAvg);
@@ -4262,7 +4260,7 @@ function buildYearFacts(data, year) {
   const slow = wrapupPickBest(timed.filter(x => x.d >= 7), x => x.d);
   if (slow) add('slowest', 'Slowest Read', ttl(slow.b), unit(slow.d, 'day'));
   const fav = pickTopAuthorByRating(bks.map(b => ({ authors: getAuthorList(b), rating: b.rating })));
-  if (fav && fav.n >= 2) add('author', 'Top Author', fav.a, `${fav.avg.toFixed(1)} avg rating`, { Author: fav.a });
+  if (fav) add('author', 'Top Author', fav.a, `${fav.avg.toFixed(1)} avg rating`, { Author: fav.a });
   return out.slice(0, YEAR_FACTS_MAX);
 }
 
