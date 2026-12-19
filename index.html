@@ -322,7 +322,7 @@
   .mc-section { position: relative; background: #fff; border: 1px solid var(--accent); border-radius: 18px; padding: 25px 22px 20px; margin-bottom: 28px; }
   .mc-section.mc-quotes { background: #fff; background: color-mix(in srgb, var(--accent) 28%, #fff); }
   .mc-section h3 { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0; padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--accent-contrast); font-size: 13px; font-weight: 500; line-height: 24px; }
-  .mc-note { font-family: 'Noto Serif', serif; font-size: 12px; font-weight: 400; line-height: 1.75; }
+  .mc-note { font-family: Outfit, sans-serif; font-size: 12.5px; font-weight: 400; line-height: 1.75; }
   .mc-note .para { display: block; }
   .mc-note .para + .para { margin-top: 10px; }
   .mc-review { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
@@ -1579,12 +1579,19 @@ function openCarousel() {
   const latest = b => getFinishedCycles(b).slice().sort((x, y) => (x.endDate || '').localeCompare(y.endDate || '')).pop();
   const list = state.books.filter(latest).sort((a, b) => (latest(b).endDate || '').localeCompare(latest(a).endDate || ''));
   const N = list.length;
-  const items = list.map(b => {
+  const rawItems = list.map(b => {
     const cycles = getFinishedCycles(b);
     const review = cycles.map(c => c.review).filter(r => r && r.trim()).pop() || '';
     const quotes = (b.quotes || []).filter(q => q && q.trim());
     return { b, last: latest(b), rating: Number(latest(b).rating) || 0, review, quotes };
   });
+  // Peringkat by rating (seri: yang selesai lebih baru dulu). #1 di tengah, lalu bergantian:
+  // #2 kiri, #3 kanan, #4 kiri lagi (lebih jauh), #5 kanan lagi, dst. Jadi urutan barisnya: ... 6, 4, 2, 1, 3, 5, 7 ...
+  const ranked = rawItems.slice().sort((a, b) => (b.rating - a.rating) || (b.last.endDate || '').localeCompare(a.last.endDate || '') || (a.b.title || '').localeCompare(b.b.title || ''));
+  ranked.forEach((it, k) => { it.rank = k + 1; });
+  const leftSide = ranked.filter((_, k) => k % 2 === 1).reverse();
+  const rightSide = ranked.filter((_, k) => k % 2 === 0 && k > 0);
+  const items = ranked.length ? [...leftSide, ranked[0], ...rightSide] : [];
   const ribbon = r => r ? `<svg class="mc-ribbon" viewBox="0 0 40 62" role="img" aria-label="Rating ${r.toFixed(1)}"><path d="M0 0H40V62L20 51L0 62Z" fill="#fff"/><path d="M20 6l2.4 5 5.5.7-4 3.8 1 5.5-4.9-2.7-4.9 2.7 1-5.5-4-3.8 5.5-.7z" fill="#EAB308"/><text x="20" y="37" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="15" fill="#2c2c2a">${r.toFixed(1)}</text></svg>` : '';
   const root = document.createElement('div');
   root.className = 'mc-screen';
@@ -1593,7 +1600,7 @@ function openCarousel() {
     + (N ? `<div class="mc-info"></div><div class="mc-sheet"></div><div class="mc-stage" tabindex="0">${items.map(it => `<div class="mc-card">${renderCoverPlaceholder(it.b.title)}${it.b.coverUrl ? `<img class="cover-img-layer" draggable="false" src="${esc(it.b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}${ribbon(it.rating)}</div>`).join('')}</div>` : '<p class="mc-empty">No finished books yet.</p>');
   document.body.appendChild(root);
   const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
-  let i = 0;
+  let i = leftSide.length; // mulai dari #1 (tengah)
   const mod = n => ((n % N) + N) % N;
   const close = () => { root.remove(); document.body.style.overflow = overflow; document.removeEventListener('keydown', key); };
   const key = e => {
@@ -1623,11 +1630,11 @@ function openCarousel() {
     sheet.innerHTML = (it.review ? `<div class="mc-section"><h3>What Stayed</h3><div class="mc-note mc-review" lang="${/\b(yang|dan|aku|tidak)\b/i.test(it.review) ? 'id' : 'en'}">${escParas(it.review)}</div></div>` : '')
       + (it.quotes.length ? `<div class="mc-section mc-quotes"><h3>Quotes</h3>${it.quotes.map(q => `<div class="mc-note">${escParas(q, '\u201C', '\u201D')}</div>`).join('')}</div>` : '')
       + (it.review || it.quotes.length ? '' : '<p class="mc-none">No notes for this book yet.</p>')
-      + `<p class="mc-count">${i + 1} of ${N}</p>`;
+      + `<p class="mc-count">Rank ${it.rank} of ${N}</p>`;
   }
   function draw() {
     cards.forEach((c, k) => {
-      let d = mod(k - i); if (d > N / 2) d -= N;
+      let d = mod(k - i); if (d >= N / 2) d -= N; // buku yang tepat di seberang (N genap) ikut ke kiri, sesuai pola #2 kiri, #3 kanan, ...
       const a = Math.abs(d);
       c.style.visibility = a > 3 ? 'hidden' : 'visible';
       c.style.transform = `translate(${d * 68}px, ${a * a * 9 - (d ? 0 : 8)}px) rotate(${d * 9}deg)`;
@@ -4577,7 +4584,7 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
           ctl.forEach((l, li) => ctx.fillText(l, x0 + w / 2, y0 + h / 2 - ((ctl.length - 1) * clh) / 2 + li * clh + cfs * 0.35));
         }
         ctx.restore();
-        const br = Math.max(17, Math.round(w * 0.18)), inset = Math.round(br * 0.35);
+        const br = Math.min(30, Math.max(17, Math.round(w * 0.18))), inset = Math.round(br * 0.35);
         drawRankBadge(x0 + inset + br, y0 + inset + br, br, rank);
       };
 
@@ -4613,21 +4620,12 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
       // featured #1 book: label, centered cover, title pill (max 2 lines), author
       const gotTitle = (topBk.title || 'Untitled').toUpperCase();
       const gotAuthorRaw = topBk.author && topBk.author.trim() ? `by ${topBk.author.trim()}` : '';
+      // label on top; below it a big cover with the title pill + author to its right (text block is shorter than the cover)
       const mkGot = s => {
         const q = v => Math.round(v * s);
-        const lf = q(32), tf = q(32), tlh = q(40), af = q(24);
-        ctx.font = `800 ${tf}px "Plus Jakarta Sans", sans-serif`;
-        const lines = wrapupFitLines(ctx, gotTitle, 800, 2);
-        const pw = Math.min(980, Math.max(...lines.map(l => ctx.measureText(l).width)) + q(84));
-        const ph = tlh * lines.length + q(26);
-        ctx.font = `500 ${af}px Outfit, sans-serif`;
-        let au = gotAuthorRaw;
-        if (au && ctx.measureText(au).width > 980) {
-          while (au.length > 4 && ctx.measureText(au + '\u2026').width > 980) au = au.slice(0, -1).trimEnd();
-          au += '\u2026';
-        }
-        const gch = q(232), auH = au ? q(48) : 0, lab = lf + 18, pillGap = q(26);
-        return { q, lf, tf, tlh, af, lines, pw, ph, au, auH, gch, lab, pillGap, h: lab + gch + pillGap + ph + auH };
+        const lf = q(35), tf = q(32), tlh = q(40), af = q(24), alh = q(31);
+        const gch = q(300), lab = lf + 20;
+        return { q, lf, tf, tlh, af, alh, gch, lab, h: lab + gch };
       };
       const daysReadY = cd ? cd.days.filter(v => v > 0).length : 0;
       const heroStats = [{ t: fmtN(n), lab: n === 1 ? 'BOOK' : 'BOOKS' }];
@@ -4677,7 +4675,7 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
       }
       yy += heroH(S) + gap;
 
-      // ----- "You really got into" + centered cover (medal 1) + title pill + author -----
+      // ----- "You really got into" + big cover (medal 1) with title pill + author on its right -----
       {
         const gch = G.gch + coverExtra, gcw = Math.round(gch * 2 / 3);
         ctx.textAlign = 'center';
@@ -4686,14 +4684,27 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
         ctx.fillText('You really got into', cx, yy + G.lf);
         const gcy = yy + G.lab;
         const heroImg = await wrapupLoadImage(topBk.coverUrl);
-        drawWrapCover(heroImg, topBk, cx - gcw / 2, gcy, gcw, gch, 1);
-        const pt = gcy + gch + G.pillGap;
-        ctx.fillStyle = accent; ctx.beginPath(); ctx.roundRect(cx - G.pw / 2, pt, G.pw, G.ph, Math.min(G.ph / 2, 36)); ctx.fill();
+        const gapX = G.q(40), textMaxW = Math.min(560, PW - gcw - gapX), padX = G.q(30);
+        ctx.font = `800 ${G.tf}px "Plus Jakarta Sans", sans-serif`;
+        const tl = wrapupFitLines(ctx, gotTitle, textMaxW - padX * 2, 3);
+        const pillW = Math.min(textMaxW, Math.max(...tl.map(l => ctx.measureText(l).width)) + padX * 2);
+        const pillH = G.tlh * tl.length + G.q(26);
+        ctx.font = `500 ${G.af}px Outfit, sans-serif`;
+        const au = gotAuthorRaw ? wrapupFitLines(ctx, gotAuthorRaw, textMaxW, 2) : [];
+        const auGap = au.length ? G.q(16) : 0;
+        const blockW = Math.max(pillW, ...au.map(l => ctx.measureText(l).width));
+        const rowW = gcw + gapX + blockW, rx0 = cx - rowW / 2;
+        drawWrapCover(heroImg, topBk, rx0, gcy, gcw, gch, 1);
+        const tx = rx0 + gcw + gapX, ty = gcy + (gch - (pillH + auGap + au.length * G.alh)) / 2;
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.roundRect(tx, ty, pillW, pillH, Math.min(G.q(32), pillH / 2)); ctx.fill();
         ctx.font = `800 ${G.tf}px "Plus Jakarta Sans", sans-serif`;
         ctx.fillStyle = getContrastTextColor(accent);
         ctx.textAlign = 'center';
-        G.lines.forEach((l, i) => ctx.fillText(l, cx, pt + G.ph / 2 + (i - (G.lines.length - 1) / 2) * G.tlh + G.tf * 0.36));
-        if (G.au) { ctx.font = `500 ${G.af}px Outfit, sans-serif`; ctx.fillStyle = SOFT; ctx.fillText(G.au, cx, pt + G.ph + G.q(36)); }
+        tl.forEach((l, i) => ctx.fillText(l, tx + pillW / 2, ty + pillH / 2 + (i - (tl.length - 1) / 2) * G.tlh + G.tf * 0.36));
+        ctx.font = `500 ${G.af}px Outfit, sans-serif`;
+        ctx.fillStyle = SOFT; ctx.textAlign = 'left';
+        au.forEach((l, i) => ctx.fillText(l, tx, ty + pillH + auGap + G.af * 0.85 + i * G.alh));
+        ctx.textAlign = 'center';
         yy += G.h + coverExtra + gap;
       }
 
