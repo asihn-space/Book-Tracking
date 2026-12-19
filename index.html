@@ -657,6 +657,12 @@
 
   /* ---- Reread / reading cycles ---- */
   .action-row { flex-wrap: wrap; }
+  .tag-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 9999px; color: var(--accent-text); background: rgba(var(--accent-rgb), 0.1); border: 1px solid rgba(var(--accent-rgb), 0.5); white-space: nowrap; font-family: var(--font-body); }
+  .tag-chip button { display: inline-flex; background: none; border: none; padding: 0; margin: 0 -4px 0 0; cursor: pointer; color: inherit; line-height: 1; }
+  .tag-chip button svg { width: 11px; height: 11px; }
+  .form-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .custom-select-menu { max-height: 320px; overflow-y: auto; }
+  .custom-select-group { padding: 8px 14px 4px; font-size: 12px; font-weight: 700; color: var(--text-faint); border-top: 1px solid var(--border); }
   .reads-chip { display: inline-flex; align-items: center; font-family: var(--font-body); font-size: 10.5px; font-weight: 500; padding: 4px 12px; border-radius: 9999px; color: var(--accent-text); background: rgba(var(--accent-rgb), 0.1); border: 1px solid var(--accent-text); white-space: nowrap; }
   .reading-author-row { display: flex; align-items: center; gap: 6px; }
   .reading-author-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -752,7 +758,7 @@ const NAME_KEY = 'reading-log-v2-name';
 const TARGETS_KEY = 'reading-log-v2-targets';
 const WELCOME_FACES = ['(„• ֊ •„)੭', '(❀❛ ֊ ❛„)♡', '⸜(｡˃ ᵕ ˂ )⸝♡', '≽^•⩊•^≼'];
 const WELCOME_FACE = WELCOME_FACES[Math.floor(Math.random() * WELCOME_FACES.length)];
-const emptyForm = { title:'', author:'', translator:'', publisher:'', language:'', country:'', originYear:'', isbn:'', coverUrl:'', startDate:'', endDate:'', currentPage:'', totalPages:'', rating:7, review:'', quotePages: [], status:'tbr', format:'Physical', quotes: [], history: [], pastReads: [] };
+const emptyForm = { title:'', author:'', translator:'', publisher:'', language:'', country:'', originYear:'', isbn:'', coverUrl:'', startDate:'', endDate:'', currentPage:'', totalPages:'', rating:7, review:'', quotePages: [], status:'tbr', format:'Physical', quotes: [], history: [], pastReads: [], tags: [] };
 
 const ACCENT = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#B9D9D5';
 
@@ -1317,6 +1323,35 @@ function rankBy(books, keyFn) {
   });
   return [...map.entries()].sort((a, b) => b[1] - a[1]);
 }
+// Top Author = penulis dengan rata-rata rating tertinggi (bukan paling banyak dibaca).
+// items: [{ authors: [..], rating }]. Penulis dengan >= 2 buku diutamakan supaya satu buku ber-rating tinggi
+// tidak otomatis menang; kalau tidak ada yang punya >= 2 buku, semua penulis ikut dihitung.
+// Kalau seri (rata-rata sama), yang bukunya lebih banyak menang; kalau masih seri, diacak.
+function pickTopAuthorByRating(items) {
+  const map = new Map();
+  items.forEach(it => {
+    const r = Number(it.rating);
+    if (!r) return;
+    const seen = new Set();
+    (it.authors || []).forEach(a => {
+      const k = (a || '').trim().toLowerCase();
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      let e = map.get(k);
+      if (!e) { e = { a: a.trim(), n: 0, sum: 0 }; map.set(k, e); }
+      e.n++; e.sum += r;
+    });
+  });
+  let list = [...map.values()].map(e => ({ a: e.a, n: e.n, avg: e.sum / e.n }));
+  if (!list.length) return null;
+  if (list.some(e => e.n >= 2)) list = list.filter(e => e.n >= 2);
+  const key = e => Math.round(e.avg * 100);
+  const bestAvg = Math.max(...list.map(key));
+  let tied = list.filter(e => key(e) === bestAvg);
+  const bestN = Math.max(...tied.map(e => e.n));
+  tied = tied.filter(e => e.n === bestN);
+  return tied[Math.floor(Math.random() * tied.length)];
+}
 // Sama seperti rankBy, tapi tiap kategori juga membawa daftar bukunya: [nama, jumlah, [{id,title}]]
 function rankBooksBy(books, keyFn) {
   const map = new Map();
@@ -1392,6 +1427,39 @@ const FORMAT_OPTIONS = [
   { value: 'Ebook', label: 'Ebook' }
 ];
 
+// ---- Category (disimpan di field `tags` supaya data lama tetap kompatibel) ----
+function cleanTag(t) { return String(t == null ? '' : t).replace(/^#+/, '').replace(/\s+/g, ' ').trim().slice(0, 30).split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); }
+function getBookTags(b) {
+  const out = [], seen = new Set();
+  (Array.isArray(b && b.tags) ? b.tags : []).forEach(t => {
+    const c = cleanTag(t), k = c.toLowerCase();
+    if (c && !seen.has(k)) { seen.add(k); out.push(c); }
+  });
+  return out;
+}
+// Semua tag yang dipakai di library: [{ name, n }], paling sering dipakai dulu lalu A-Z.
+function getAllTags() {
+  const map = new Map();
+  state.books.forEach(b => getBookTags(b).forEach(t => {
+    const k = t.toLowerCase();
+    const e = map.get(k);
+    if (e) e.n++; else map.set(k, { name: t, n: 1 });
+  }));
+  return [...map.values()].sort((a, b) => (b.n - a.n) || a.name.localeCompare(b.name));
+}
+function getFilterOptions() {
+  const tags = getAllTags();
+  return [...FILTER_OPTIONS, ...tags.map((t, i) => ({ value: 'tag:' + t.name.toLowerCase(), label: t.name, group: i === 0 ? 'By Category' : '' }))];
+}
+function addFormTag(raw) {
+  const parts = String(raw || '').split(',').map(cleanTag).filter(Boolean);
+  if (!parts.length) return false;
+  const cur = getBookTags({ tags: state.form.tags });
+  parts.forEach(t => { if (!cur.some(x => x.toLowerCase() === t.toLowerCase())) cur.push(t); });
+  state.form.tags = cur;
+  return true;
+}
+
 function renderCustomSelect(key, options, currentValue, align) {
   const placeholder = key === 'filter' ? 'Filter by' : key === 'sort' ? 'Sort by' : key === 'formLanguage' ? 'Select language' : 'Select';
   const current = options.find(o => o.value === currentValue);
@@ -1405,8 +1473,8 @@ function renderCustomSelect(key, options, currentValue, align) {
       </button>
       ${isOpen ? `
         <div class="custom-select-menu custom-select-menu-${align}" role="listbox">
-          ${options.map(o => `
-            <button type="button" class="custom-select-option ${o.value === currentValue ? 'active' : ''}" data-action="pick-option" data-dropdown="${key}" data-value="${o.value}">
+          ${options.map(o => `${o.group ? `<div class="custom-select-group">${esc(o.group)}</div>` : ''}
+            <button type="button" class="custom-select-option ${o.value === currentValue ? 'active' : ''}" data-action="pick-option" data-dropdown="${key}" data-value="${esc(o.value)}">
               ${esc(o.label)}
             </button>`).join('')}
         </div>` : ''}
@@ -1416,9 +1484,12 @@ function renderCustomSelect(key, options, currentValue, align) {
 function getFiltered() {
   const q = state.query.trim().toLowerCase();
   let list = state.books.filter(b => {
-    if (state.statusFilter && state.statusFilter !== 'all' && getListStatus(b) !== state.statusFilter) return false;
+    const sf = state.statusFilter;
+    if (sf && sf.startsWith('tag:')) {
+      if (!getBookTags(b).some(t => t.toLowerCase() === sf.slice(4))) return false;
+    } else if (sf && sf !== 'all' && getListStatus(b) !== sf) return false;
     if (!q) return true;
-    return [b.title, b.author, b.publisher, b.country, b.translator, b.language].some(v => (v || '').toLowerCase().includes(q));
+    return [b.title, b.author, b.publisher, b.country, b.translator, b.language, ...getBookTags(b)].some(v => (v || '').toLowerCase().includes(q));
   });
   list = [...list].sort((a, b) => {
     if (state.sortBy === 'rating') {
@@ -1438,7 +1509,7 @@ function getFiltered() {
   return list;
 }
 
-function openAddForm() { state.langOtherMode = false; state.form = { ...emptyForm, quotes: [''] }; state.editingId = null; state.showForm = true; render(); }
+function openAddForm() { state.tagDraft = ''; state.langOtherMode = false; state.form = { ...emptyForm, quotes: [''] }; state.editingId = null; state.showForm = true; render(); }
 
 function render() {
   const app = document.getElementById('app');
@@ -1627,7 +1698,18 @@ function renderHome() {
           <p class="reading-pages">${b.endDate ? `Finished ${formatDateShort(b.endDate)}` : 'Finished'}</p>
         </div>
       </div>`).join('');
-  const readingBooks = state.books.filter(b => getBookStatus(b) === 'ongoing');
+  // Urut dari yang paling baru diupdate (entri history terakhir); tanpa history pakai tanggal mulai.
+  const lastUpdateTs = b => {
+    let t = 0;
+    (Array.isArray(b.history) ? b.history : []).forEach(h => { const v = Date.parse(h && h.date); if (v > t) t = v; });
+    if (!t && b.startDate) t = Date.parse(b.startDate) || 0;
+    return t;
+  };
+  const readingBooks = state.books
+    .map((b, i) => ({ b, i, t: lastUpdateTs(b) }))
+    .filter(x => getBookStatus(x.b) === 'ongoing')
+    .sort((x, y) => (y.t - x.t) || (x.i - y.i))
+    .map(x => x.b);
   const readingRows = readingBooks.map(b => {
     const pct = getReadingPct(b);
     const totalPages = Number(b.totalPages) || 0;
@@ -1892,6 +1974,8 @@ function getReadingBarColor(pct) {
 }
 
 function renderLibrary() {
+  const filterOptions = getFilterOptions();
+  if (state.statusFilter && !filterOptions.some(o => o.value === state.statusFilter)) state.statusFilter = 'all';
   const list = getFiltered();
   const collection = list.length === 0
     ? renderEmpty()
@@ -1901,8 +1985,8 @@ function renderLibrary() {
   return `
     <div class="library-view">
       <div class="search-row">
-        <div class="search-box">${ICONS.search}<input id="search-input" type="text" placeholder="Search title, author, publisher..." value="${esc(state.query)}" /></div>
-        ${renderCustomSelect('filter', FILTER_OPTIONS, state.statusFilter, 'left')}
+        <div class="search-box">${ICONS.search}<input id="search-input" type="text" placeholder="Search title, author, category..." value="${esc(state.query)}" /></div>
+        ${renderCustomSelect('filter', filterOptions, state.statusFilter, 'left')}
         ${renderCustomSelect('sort', SORT_OPTIONS, state.sortBy, 'right')}
       </div>
       ${collection}
@@ -2504,8 +2588,8 @@ function renderDashboardSummaryStrip() {
   const doneThisYear = getDoneEntries().filter(b => b.endDate.slice(0, 4) === currentYear).length;
   const paceList = getPagesPerDayRanking(getDoneEntries());
   const avgPace = paceList.length ? paceList.reduce((s, b) => s + b.rate, 0) / paceList.length : null;
-  const writerRank = rankBy(state.books, getAuthorList);
-  const topWriter = writerRank.length ? writerRank[0][0] : null;
+  const topWriterPick = pickTopAuthorByRating(state.books.filter(hasRating).map(b => ({ authors: getAuthorList(b), rating: getBookRating(b) })));
+  const topWriter = topWriterPick ? topWriterPick.a : null;
   return `
     <div class="dash-summary-strip">
       <div class="dash-summary-tile">
@@ -3572,6 +3656,15 @@ function renderForm() {
               </div>`).join('')}
             <button type="button" class="btn-secondary-sm" data-action="add-author" style="margin-top:2px;">${ICONS.plus} Add author</button>
           </div>
+          <div class="field">
+            <span class="field-label">Category</span>
+            ${getBookTags({ tags: f.tags }).length ? `<div class="form-tags">${getBookTags({ tags: f.tags }).map((t, i) => `<span class="tag-chip">${esc(t)}<button type="button" data-action="remove-tag" data-index="${i}" aria-label="Remove category">${ICONS.x}</button></span>`).join('')}</div>` : ''}
+            <div class="author-input-row" style="margin-bottom:0;">
+              <input id="f-tag-input" list="tag-suggestions" value="${esc(state.tagDraft || '')}" placeholder="Type your own, press Enter to add" autocomplete="off" />
+              <button type="button" class="btn-secondary-sm" data-action="add-tag" style="padding:9px 14px;flex-shrink:0;">${ICONS.plus} Add</button>
+            </div>
+            <datalist id="tag-suggestions">${getAllTags().filter(t => !getBookTags({ tags: f.tags }).some(x => x.toLowerCase() === t.name.toLowerCase())).map(t => `<option value="${esc(t.name)}"></option>`).join('')}</datalist>
+          </div>
           <label class="field"><span class="field-label">Translator</span><input id="f-translator" value="${esc(f.translator)}" placeholder="if a translated book" /></label>
           <div class="grid-2">
             <label class="field"><span class="field-label">Publisher</span><input id="f-publisher" value="${esc(f.publisher)}" /></label>
@@ -4168,10 +4261,8 @@ function buildYearFacts(data, year) {
   if (lp) add('longest', 'Longest Book', ttl(lp.b), unit(lp.p, 'page'));
   const slow = wrapupPickBest(timed.filter(x => x.d >= 7), x => x.d);
   if (slow) add('slowest', 'Slowest Read', ttl(slow.b), unit(slow.d, 'day'));
-  const cnt = {};
-  bks.forEach(b => getAuthorList(b).forEach(a => { const k = a.toLowerCase(); (cnt[k] = cnt[k] || { a, n: 0 }).n++; }));
-  const fav = wrapupPickBest(Object.values(cnt), x => x.n);
-  if (fav && fav.n >= 2) add('author', 'Top Author', fav.a, unit(fav.n, 'book'), { Author: fav.a });
+  const fav = pickTopAuthorByRating(bks.map(b => ({ authors: getAuthorList(b), rating: b.rating })));
+  if (fav && fav.n >= 2) add('author', 'Top Author', fav.a, `${fav.avg.toFixed(1)} avg rating`, { Author: fav.a });
   return out.slice(0, YEAR_FACTS_MAX);
 }
 
@@ -4393,7 +4484,7 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
       return callback(canvas);
     }
 
-    // ===== Year in Pages: numbers first, a small pages curve, calmer fun facts, bigger top reads =====
+    // ===== Year in Pages: numbers first, #1 book featured, calmer fun facts, top reads #2-#4 (rank badges on covers) =====
     if (isYear) {
       const INK = '#3F3F46', SOFT = '#71717A', FAINT = '#A1A1AA';
       const fmtN = v => Number(v).toLocaleString('en-US');
@@ -4404,8 +4495,8 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
       const jl = getWrappedLines(ctx, yj.text, 896).slice(0, 4);
       const jokeTop = 1820 - (46 + jl.length * 44 + 40);
       const facts = buildYearFacts(data, year);
-      const items = data.byRating.slice(0, 3);
-      const more = n - items.length;
+      const items = data.byRating.slice(1, 4); // ranks #2-#4; #1 is the big centered cover under "You really got into"
+      const more = Math.max(0, n - 1 - items.length);
       const pagesTotal = data.books.reduce((s2, b) => s2 + (Number(b.totalPages) || 0), 0);
       const topBk = data.top;
       // curve data: pages per week (from the reading history); falls back to finishes per month
@@ -4416,6 +4507,82 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
       const perMonth = Array(12).fill(0);
       data.books.forEach(b => { const m = parseInt(b.endDate.slice(5, 7), 10) - 1; if (m >= 0 && m < 12) perMonth[m]++; });
       const PX = 60, PW = 960, padH = 32, padV = 22, itemGap = 20;
+
+      // ----- classic achievement medal (scalloped seal + ribbon tails), floats INSIDE the cover's top-left corner -----
+      const MEDALS = {
+        1: { a: '#FFF1B8', b: '#E6B52E', c: '#A67A0C', t: '#5A4004' },
+        2: { a: '#FAFBFC', b: '#C3CAD3', c: '#7D8591', t: '#39414B' },
+        3: { a: '#F6D3B1', b: '#CC8346', c: '#84501F', t: '#45250C' },
+        4: { a: '#C9DEFA', b: '#5B8FE0', c: '#2C4F9A', t: '#FFFFFF' }
+      };
+      const drawRankBadge = (mx, my, br, rank) => {
+        const m = MEDALS[rank] || MEDALS[4];
+        // ribbon tails (behind the seal)
+        ctx.save();
+        ctx.fillStyle = m.c;
+        [[-0.66, -0.14], [0.14, 0.66]].forEach(([l, r]) => {
+          const x1 = mx + br * l, x2 = mx + br * r, y1 = my + br * 0.45, y2 = my + br * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y2);
+          ctx.lineTo((x1 + x2) / 2, y2 - br * 0.34); ctx.lineTo(x1, y2);
+          ctx.closePath(); ctx.fill();
+        });
+        ctx.restore();
+        // scalloped seal
+        const seal = () => {
+          ctx.beginPath();
+          for (let i = 0; i < 28; i++) {
+            const rad = i % 2 === 0 ? br : br * 0.88, ang = -Math.PI / 2 + i * Math.PI / 14;
+            const px3 = mx + Math.cos(ang) * rad, py3 = my + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px3, py3); else ctx.lineTo(px3, py3);
+          }
+          ctx.closePath();
+        };
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.30)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+        const g = ctx.createRadialGradient(mx - br * 0.35, my - br * 0.35, br * 0.1, mx, my, br);
+        g.addColorStop(0, m.a); g.addColorStop(0.6, m.b); g.addColorStop(1, m.c);
+        ctx.fillStyle = g;
+        seal(); ctx.fill();
+        ctx.restore();
+        // inner ring + number
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = Math.max(1.5, br * 0.07);
+        ctx.beginPath(); ctx.arc(mx, my, br * 0.7, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = m.t;
+        ctx.font = `800 ${Math.round(br * 0.95)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(rank), mx, my + br * 0.04);
+        ctx.textBaseline = 'alphabetic';
+      };
+      // cover (image or colored placeholder) with the medal floating over its top-left corner
+      const drawWrapCover = (img, b, x0, y0, w, h, rank) => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 8); ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 8); ctx.clip();
+        if (img) {
+          const ir = img.width / img.height, cr = w / h;
+          let dw, dh;
+          if (ir > cr) { dh = h; dw = h * ir; } else { dw = w; dh = w / ir; }
+          ctx.drawImage(img, x0 - (dw - w) / 2, y0 - (dh - h) / 2, dw, dh);
+        } else {
+          ctx.fillStyle = `hsl(${hashStr(b.title || '?') % 360} 62% 86%)`;
+          ctx.fillRect(x0, y0, w, h);
+          ctx.fillStyle = 'rgba(40,30,35,0.78)';
+          const cfs = Math.max(15, Math.round(w * 0.125)), clh = Math.round(cfs * 1.25);
+          ctx.font = `800 ${cfs}px "Plus Jakarta Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          const ctl = wrapupFitLines(ctx, b.title || 'Untitled', w - 20, Math.max(2, Math.floor((h - 24) / clh)));
+          ctl.forEach((l, li) => ctx.fillText(l, x0 + w / 2, y0 + h / 2 - ((ctl.length - 1) * clh) / 2 + li * clh + cfs * 0.35));
+        }
+        ctx.restore();
+        const br = Math.max(17, Math.round(w * 0.18)), inset = Math.round(br * 0.35);
+        drawRankBadge(x0 + inset + br, y0 + inset + br, br, rank);
+      };
+
       const mkFacts = sz => {
         if (!facts.length) return { h: 0, rows: [] };
         const vF = sz + 4, nameH = Math.round(vF * 1.3), lh = Math.round(sz * 1.45);
@@ -4430,49 +4597,70 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
         const h = padV * 2 + rows.reduce((a2, r2) => a2 + r2.h, 0) + itemGap * (rows.length - 1);
         return { sz, vF, nameH, lh, labLh, fLab, rx, rw, rows, h };
       };
-      const mkReads = cw => {
-        const chh = Math.round(cw * 1.5), colW = 316, gx = 14, tw = colW - cw - 16;
+      const mkReads = s => {
+        const q = v => Math.round(v * s);
+        const cw = q(132), chh = Math.round(cw * 1.5), colW = 316, gx = 14, tw = colW - cw - 16;
+        const tf = q(23), tlh = q(29), af = q(19), alh = q(24), rf = q(21), rlh = q(30);
         const lay = items.map(b => {
-          ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+          ctx.font = `700 ${tf}px "Plus Jakarta Sans", sans-serif`;
           const tl = wrapupFitLines(ctx, b.title || 'Untitled', tw, 4);
-          ctx.font = '500 18px Outfit, sans-serif';
+          ctx.font = `500 ${af}px Outfit, sans-serif`;
           const au = wrapupFitLines(ctx, b.author || 'Unknown author', tw, 2);
           const rv = Number(b.rating) || 0;
-          return { tl, au, rv, h: tl.length * 26 + 8 + au.length * 22 + (rv > 0 ? 28 : 0) };
+          return { tl, au, rv, h: tl.length * tlh + 8 + au.length * alh + (rv > 0 ? rlh : 0) };
         });
         const rh = Math.max(chh, ...lay.map(l => l.h));
-        return { cw, ch: chh, colW, gx, lay, rh, h: rh + (more > 0 ? 64 : 0) };
+        return { cw, ch: chh, colW, gx, lay, rh, h: rh + (more > 0 ? q(60) : 0), tf, tlh, af, alh, rf, rlh, q };
+      };
+      // featured #1 book: label, centered cover, title pill (max 2 lines), author
+      const gotTitle = (topBk.title || 'Untitled').toUpperCase();
+      const gotAuthorRaw = topBk.author && topBk.author.trim() ? `by ${topBk.author.trim()}` : '';
+      const mkGot = s => {
+        const q = v => Math.round(v * s);
+        const lf = q(32), tf = q(32), tlh = q(40), af = q(24);
+        ctx.font = `800 ${tf}px "Plus Jakarta Sans", sans-serif`;
+        const lines = wrapupFitLines(ctx, gotTitle, 800, 2);
+        const pw = Math.min(980, Math.max(...lines.map(l => ctx.measureText(l).width)) + q(84));
+        const ph = tlh * lines.length + q(26);
+        ctx.font = `500 ${af}px Outfit, sans-serif`;
+        let au = gotAuthorRaw;
+        if (au && ctx.measureText(au).width > 980) {
+          while (au.length > 4 && ctx.measureText(au + '\u2026').width > 980) au = au.slice(0, -1).trimEnd();
+          au += '\u2026';
+        }
+        const gch = q(232), auH = au ? q(48) : 0, lab = lf + 18, pillGap = q(26);
+        return { q, lf, tf, tlh, af, lines, pw, ph, au, auH, gch, lab, pillGap, h: lab + gch + pillGap + ph + auH };
       };
       const daysReadY = cd ? cd.days.filter(v => v > 0).length : 0;
       const heroStats = [{ t: fmtN(n), lab: n === 1 ? 'BOOK' : 'BOOKS' }];
       if (pagesTotal > 0) heroStats.push({ t: fmtN(pagesTotal), lab: pagesTotal === 1 ? 'PAGE' : 'PAGES', big: true });
       if (daysReadY > 0) heroStats.push({ t: fmtN(daysReadY), lab: daysReadY === 1 ? 'DAY READ' : 'DAYS READ' });
       if (!heroStats.some(s2 => s2.big)) heroStats[0].big = true;
-      const heroH = c => { const k = c.hf / 152; return Math.round(34 * k) * 2 + Math.round(88 * k) + 37; };
-      // pick the roomiest preset that still fits above the closing joke
-      const PRESETS = [
-        { hf: 152, ch: 128, fsz: 33, cw: 150 }, { hf: 152, ch: 128, fsz: 31, cw: 150 }, { hf: 152, ch: 128, fsz: 29, cw: 150 }, { hf: 152, ch: 128, fsz: 27, cw: 150 },
-        { hf: 152, ch: 128, fsz: 26, cw: 150 }, { hf: 142, ch: 118, fsz: 25, cw: 140 },
-        { hf: 132, ch: 108, fsz: 24, cw: 128 }, { hf: 120, ch: 92, fsz: 22, cw: 118 },
-        { hf: 108, ch: 80, fsz: 20, cw: 108 }, { hf: 96, ch: 68, fsz: 18, cw: 100 }
-      ];
-      const START = 272, GOT_H = 140, END = jokeTop - 24;
-      let P = PRESETS[PRESETS.length - 1], F = null, R = null, sumH = 0;
-      for (const cand of PRESETS) {
-        const f2 = mkFacts(cand.fsz), r2 = mkReads(cand.cw);
-        const sum = heroH(cand) + (30 + cand.ch + 44) + GOT_H + f2.h + (items.length ? r2.h : 0);
-        P = cand; F = f2; R = r2; sumH = sum;
-        if (START + sum + 4 * 20 <= END) break;
+      const heroH = s => Math.round(30 * s) * 2 + Math.round(78 * s) + 37;
+
+      // One scale factor drives every size, so type and covers grow/shrink together; the largest scale that fits wins.
+      const START = 272, END = jokeTop;
+      const nGaps = items.length ? 3 : 2;
+      let S = 0.55, G = null, F = null, R = null, total = 0;
+      for (let sc = 1; sc >= 0.55; sc -= 0.02) {
+        const g2 = mkGot(sc), f2 = mkFacts(Math.round(27 * sc)), r2 = items.length ? mkReads(sc) : null;
+        const tot = heroH(sc) + g2.h + f2.h + (r2 ? r2.h : 0);
+        S = sc; G = g2; F = f2; R = r2; total = tot;
+        if (START + tot + nGaps * 22 <= END) break;
       }
-      const sp = Math.max(8, Math.min(40, (END - START - sumH) / 4));
-      let yy = START;
+      const free = END - START - total;
+      const gap = Math.max(8, Math.min(60, free / nGaps));
+      let rest = Math.max(0, free - gap * nGaps);
+      const coverExtra = Math.min(Math.round(rest * 0.7), Math.round(90 * S));
+      rest -= coverExtra;
+      let yy = START + Math.min(Math.round(rest / 2), 36);
 
       // ----- hero numbers: stats panel (books | pages | days read) -----
       {
-        const k = P.hf / 152, padP = Math.round(34 * k), panelH = heroH(P), colW = PW / heroStats.length;
+        const panelH = heroH(S), colW = PW / heroStats.length;
         ctx.fillStyle = 'rgba(70,60,50,0.07)';
         ctx.beginPath(); ctx.roundRect(PX, yy, PW, panelH, 28); ctx.fill();
-        let sz = Math.round(88 * k);
+        let sz = Math.round(78 * S);
         for (; sz > 40; sz -= 4) { ctx.font = `800 ${sz}px "Plus Jakarta Sans", sans-serif`; if (heroStats.every(s3 => ctx.measureText(s3.t).width <= colW - 50)) break; }
         heroStats.forEach((s2, i) => {
           const bh = sz + 12 + 25, top = yy + (panelH - bh) / 2, x = PX + colW * i + colW / 2;
@@ -4489,84 +4677,27 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
           }
         });
       }
-      yy += heroH(P) + sp;
+      yy += heroH(S) + gap;
 
-      // ----- curve (pages per week) or finishes per month -----
-      const plotTop = yy + 30, plotBot = plotTop + P.ch;
-      ctx.strokeStyle = 'rgba(0,0,0,0.10)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(60, plotBot); ctx.lineTo(1020, plotBot); ctx.stroke();
-      const M3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      ctx.textAlign = 'center';
-      if (useCurve) {
-        const mx = Math.max(...wk.map(q => q.v));
-        const X = c3 => 60 + 960 * c3 / (cd.total - 1), Y = v => plotBot - (plotBot - plotTop) * v / mx;
-        const trace = () => { ctx.beginPath(); wk.forEach((q, i) => { if (i) ctx.lineTo(X(q.c), Y(q.v)); else ctx.moveTo(X(q.c), Y(q.v)); }); };
-        trace();
-        ctx.lineTo(X(wk[wk.length - 1].c), plotBot); ctx.lineTo(X(wk[0].c), plotBot); ctx.closePath();
-        ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = accentTxt; ctx.fill(); ctx.restore();
-        trace();
-        ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = accentTxt; ctx.stroke();
-        const pk = wk[peakIdx], pxk = X(pk.c), pyk = Y(pk.v);
-        ctx.fillStyle = accentTxt; ctx.beginPath(); ctx.arc(pxk, pyk, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.textAlign = 'center';
-        const lens = pcMonthLens(cd.isLeap), starts = pcMonthStarts(cd.isLeap);
-        ctx.font = '500 22px Outfit, sans-serif'; ctx.fillStyle = FAINT;
-        [0, 2, 4, 6, 8, 10].forEach(mi => ctx.fillText(M3[mi], X(starts[mi] + lens[mi] / 2), plotBot + 32));
-      } else {
-        const mc = Math.max(1, ...perMonth);
-        const bm = data.busiest ? data.busiest.month : -1;
-        perMonth.forEach((cnt, m) => {
-          const bx = 60 + 80 * m + 40, bh = Math.max(cnt > 0 ? 6 : 0, (plotBot - plotTop) * cnt / mc);
-          ctx.save(); ctx.globalAlpha = m === bm ? 1 : 0.35; ctx.fillStyle = accentTxt;
-          ctx.beginPath(); ctx.roundRect(bx - 22, plotBot - bh, 44, bh, 6); ctx.fill(); ctx.restore();
-          ctx.font = '500 20px Outfit, sans-serif'; ctx.fillStyle = FAINT; ctx.textAlign = 'center';
-          ctx.fillText(M3[m], bx, plotBot + 32);
-          if (m === bm) { ctx.font = '600 22px Outfit, sans-serif'; ctx.fillStyle = accentTxt; ctx.fillText('Busiest Month', Math.max(130, Math.min(950, bx)), plotBot - bh - 14); }
-        });
-      }
-      yy += 30 + P.ch + 44 + sp;
-
-      // ----- "You really got into" + title pill + author -----
+      // ----- "You really got into" + centered cover (medal 1) + title pill + author -----
       {
-        const gY = yy + 30;
-        const tU = topBk.title.toUpperCase();
-        const byA = topBk.author && topBk.author.trim() ? `by ${topBk.author.trim()}` : '';
-        const fA = '500 22px Outfit, sans-serif';
-        const gp = 18, px = 40;
+        const gch = G.gch + coverExtra, gcw = Math.round(gch * 2 / 3);
         ctx.textAlign = 'center';
-        ctx.font = '500 30px Outfit, sans-serif';
+        ctx.font = `500 ${G.lf}px Outfit, sans-serif`;
         ctx.fillStyle = INK;
-        ctx.fillText('You really got into', cx, gY);
-        let tf = 38, rowW = 0, ok = false, w2 = 0;
-        for (; tf >= 26; tf -= 2) {
-          ctx.font = `800 ${tf}px "Plus Jakarta Sans", sans-serif`; w2 = ctx.measureText(tU).width + px * 2;
-          ctx.font = fA; const w3 = byA ? ctx.measureText(byA).width + gp : 0;
-          rowW = w2 + w3;
-          if (rowW <= 980) { ok = true; break; }
-        }
-        if (ok) {
-          const ph = Math.round(tf * 1.7), cy = gY + 30 + ph / 2;
-          let sx = cx - rowW / 2;
-          ctx.fillStyle = accent; ctx.beginPath(); ctx.roundRect(sx, cy - ph / 2, w2, ph, ph / 2); ctx.fill();
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.font = `800 ${tf}px "Plus Jakarta Sans", sans-serif`; ctx.fillStyle = getContrastTextColor(accent);
-          ctx.fillText(tU, sx + px, cy + 2); sx += w2 + gp;
-          if (byA) { ctx.font = fA; ctx.fillStyle = SOFT; ctx.fillText(byA, sx, cy); }
-          ctx.textBaseline = 'alphabetic';
-        } else {
-          ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
-          const tl2 = wrapupFitLines(ctx, tU, 800, 2);
-          const pw = Math.min(980, Math.max(...tl2.map(l => ctx.measureText(l).width)) + px * 2);
-          const ph = 62 + (tl2.length - 1) * 38, pt = gY + 28;
-          ctx.fillStyle = accent; ctx.beginPath(); ctx.roundRect(cx - pw / 2, pt, pw, ph, Math.min(ph / 2, 31)); ctx.fill();
-          ctx.fillStyle = getContrastTextColor(accent);
-          ctx.textAlign = 'center';
-          tl2.forEach((l, i) => ctx.fillText(l, cx, pt + ph / 2 + (i - (tl2.length - 1) / 2) * 38 + 11));
-          if (byA) { ctx.font = fA; ctx.fillStyle = SOFT; ctx.fillText(byA, cx, pt + ph + 36); }
-        }
+        ctx.fillText('You really got into', cx, yy + G.lf);
+        const gcy = yy + G.lab;
+        const heroImg = await wrapupLoadImage(topBk.coverUrl);
+        drawWrapCover(heroImg, topBk, cx - gcw / 2, gcy, gcw, gch, 1);
+        const pt = gcy + gch + G.pillGap;
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.roundRect(cx - G.pw / 2, pt, G.pw, G.ph, Math.min(G.ph / 2, 36)); ctx.fill();
+        ctx.font = `800 ${G.tf}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillStyle = getContrastTextColor(accent);
         ctx.textAlign = 'center';
+        G.lines.forEach((l, i) => ctx.fillText(l, cx, pt + G.ph / 2 + (i - (G.lines.length - 1) / 2) * G.tlh + G.tf * 0.36));
+        if (G.au) { ctx.font = `500 ${G.af}px Outfit, sans-serif`; ctx.fillStyle = SOFT; ctx.fillText(G.au, cx, pt + G.ph + G.q(36)); }
+        yy += G.h + coverExtra + gap;
       }
-      yy += GOT_H + Math.round(sp * 0.45);
 
       // ----- fun facts (no pills): small caps label | name + count, comment below -----
       if (F.rows.length) {
@@ -4599,51 +4730,28 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
         });
         ctx.textAlign = 'center';
       }
-      yy += F.h + sp;
+      yy += F.h + gap;
 
-      // ----- top reads: bigger covers, title + full author + rating beside them -----
-      if (items.length) {
+      // ----- top reads #2-#4: covers (with medals) + title / author / rating beside them -----
+      if (R) {
         const covers = await Promise.all(items.map(b => wrapupLoadImage(b.coverUrl)));
         const x00 = cx - (items.length * R.colW + (items.length - 1) * R.gx) / 2;
         items.forEach((b, i) => {
           const x0 = x00 + i * (R.colW + R.gx), cy0 = yy + (R.rh - R.ch) / 2;
-          ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath(); ctx.roundRect(x0, cy0, R.cw, R.ch, 8); ctx.fill();
-          ctx.restore();
-          ctx.save();
-          ctx.beginPath(); ctx.roundRect(x0, cy0, R.cw, R.ch, 8); ctx.clip();
-          const img = covers[i];
-          if (img) {
-            const ir = img.width / img.height, cr = R.cw / R.ch;
-            let dw, dh;
-            if (ir > cr) { dh = R.ch; dw = R.ch * ir; } else { dw = R.cw; dh = R.cw / ir; }
-            ctx.drawImage(img, x0 - (dw - R.cw) / 2, cy0 - (dh - R.ch) / 2, dw, dh);
-          } else {
-            ctx.fillStyle = `hsl(${hashStr(b.title || '?') % 360} 62% 86%)`;
-            ctx.fillRect(x0, cy0, R.cw, R.ch);
-            ctx.fillStyle = 'rgba(40,30,35,0.78)';
-            const cfs = Math.max(15, Math.round(R.cw * 0.125)), clh = Math.round(cfs * 1.25);
-            ctx.font = `800 ${cfs}px "Plus Jakarta Sans", sans-serif`;
-            ctx.textAlign = 'center';
-            const ctl = wrapupFitLines(ctx, b.title || 'Untitled', R.cw - 20, Math.max(2, Math.floor((R.ch - 24) / clh)));
-            ctl.forEach((l, li) => ctx.fillText(l, x0 + R.cw / 2, cy0 + R.ch / 2 - ((ctl.length - 1) * clh) / 2 + li * clh + cfs * 0.35));
-          }
-          ctx.restore();
+          drawWrapCover(covers[i], b, x0, cy0, R.cw, R.ch, i + 2);
           const Lt = R.lay[i], tx = x0 + R.cw + 16;
           let ty = yy + (R.rh - Lt.h) / 2;
           ctx.textAlign = 'left';
-          ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+          ctx.font = `700 ${R.tf}px "Plus Jakarta Sans", sans-serif`;
           ctx.fillStyle = '#2c2c2a';
-          Lt.tl.forEach((l, li) => ctx.fillText(l, tx, ty + 21 + li * 26));
-          ty += Lt.tl.length * 26 + 8;
-          ctx.font = '500 18px Outfit, sans-serif';
+          Lt.tl.forEach((l, li) => ctx.fillText(l, tx, ty + R.tf + li * R.tlh));
+          ty += Lt.tl.length * R.tlh + 8;
+          ctx.font = `500 ${R.af}px Outfit, sans-serif`;
           ctx.fillStyle = SOFT;
-          Lt.au.forEach((l, li) => ctx.fillText(l, tx, ty + 16 + li * 22));
-          ty += Lt.au.length * 22;
+          Lt.au.forEach((l, li) => ctx.fillText(l, tx, ty + R.af - 2 + li * R.alh));
+          ty += Lt.au.length * R.alh;
           if (Lt.rv > 0) {
-            const sR = 20 * 0.52, scx = tx + sR, scy = ty + 22 - 7;
+            const sR = R.rf * 0.52, scx = tx + sR, scy = ty + R.rlh - R.q(8) - R.rf * 0.3;
             ctx.fillStyle = accentTxt;
             ctx.beginPath();
             for (let k = 0; k < 10; k++) {
@@ -4652,15 +4760,15 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
               if (k === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
             }
             ctx.closePath(); ctx.fill();
-            ctx.font = '600 20px Outfit, sans-serif';
-            ctx.fillText(`${Lt.rv.toFixed(1)}/10`, tx + sR * 2 + 8, ty + 22);
+            ctx.font = `600 ${R.rf}px Outfit, sans-serif`;
+            ctx.fillText(`${Lt.rv.toFixed(1)}/10`, tx + sR * 2 + 8, ty + R.rlh - R.q(8));
           }
         });
         ctx.textAlign = 'center';
         if (more > 0) {
-          ctx.font = '600 26px Outfit, sans-serif';
+          ctx.font = `600 ${R.q(27)}px Outfit, sans-serif`;
           ctx.fillStyle = accentTxt;
-          ctx.fillText(`+ ${more} book${more === 1 ? '' : 's'}`, cx, yy + R.rh + 44);
+          ctx.fillText(`+ ${more} book${more === 1 ? '' : 's'}`, cx, yy + R.rh + R.q(42));
         }
       }
 
@@ -6783,7 +6891,7 @@ function csvEscape(val) {
 }
 function exportCSV() {
   const maxCycles = Math.max(1, ...state.books.map(b => getCycles(b).length));
-  const headers = ['Title', 'Author', 'Translator', 'Publisher', 'Origin Country', 'Origin Year', 'Language', 'ISBN', 'Rating', 'Status', 'Start Date', 'End Date', 'Current Page', 'Total Pages', 'Review', 'Format', 'Read Count', 'Average Rating'];
+  const headers = ['Title', 'Author', 'Translator', 'Publisher', 'Origin Country', 'Origin Year', 'Language', 'ISBN', 'Rating', 'Status', 'Start Date', 'End Date', 'Current Page', 'Total Pages', 'Review', 'Format', 'Read Count', 'Average Rating', 'Category'];
   for (let n = 2; n <= maxCycles; n++) headers.push(`Format ${n}`, `Start Date ${n}`, `End Date ${n}`, `Current Page ${n}`, `Rating ${n}`, `Review ${n}`);
   const rows = state.books.map(b => {
     const cycles = getCycles(b);
@@ -6793,7 +6901,7 @@ function exportCSV() {
       b.title, b.author, b.translator, b.publisher, b.country, b.originYear, b.language, b.isbn,
       c1.rating, STATUS_META[getListStatus(b)].label,
       c1.startDate, c1.endDate, c1.currentPage, b.totalPages, c1.review, c1.format,
-      fin.length, fin.length ? getBookRating(b).toFixed(1) : ''
+      fin.length, fin.length ? getBookRating(b).toFixed(1) : '', getBookTags(b).join('; ')
     ];
     for (let n = 2; n <= maxCycles; n++) {
       const c = cycles[n - 1];
@@ -7131,7 +7239,7 @@ function attachHandlers() {
       el.addEventListener('click', e => {
         e.stopPropagation();
         const book = state.books.find(b => b.id === id);
-        if (book) { state.langOtherMode = false; state.form = { ...emptyForm, ...book, status: book.status || getBookStatus(book), format: book.format || 'Physical', quotes: (book.quotes && book.quotes.length) ? [...book.quotes] : [''] }; state.editingId = id; state.expandedId = null; state.showForm = true; render(); }
+        if (book) { state.langOtherMode = false; state.tagDraft = ''; state.form = { ...emptyForm, ...book, tags: getBookTags(book), status: book.status || getBookStatus(book), format: book.format || 'Physical', quotes: (book.quotes && book.quotes.length) ? [...book.quotes] : [''] }; state.editingId = id; state.expandedId = null; state.showForm = true; render(); }
       });
     } else if (action === 'ask-delete') {
       el.addEventListener('click', e => { e.stopPropagation(); state.confirmDeleteId = id; render(); });
@@ -7362,6 +7470,28 @@ function attachHandlers() {
       });
     });
 
+    const tagInput = document.getElementById('f-tag-input');
+    const commitTag = () => {
+      const v = tagInput ? tagInput.value : '';
+      state.tagDraft = '';
+      if (addFormTag(v)) { render(); const el = document.getElementById('f-tag-input'); if (el) el.focus(); }
+      else if (tagInput) tagInput.value = '';
+    };
+    if (tagInput) {
+      tagInput.addEventListener('input', e => { state.tagDraft = e.target.value; });
+      tagInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTag(); }
+      });
+    }
+    document.querySelectorAll('[data-action="add-tag"]').forEach(el => el.addEventListener('click', commitTag));
+    document.querySelectorAll('[data-action="remove-tag"]').forEach(el => {
+      el.addEventListener('click', () => {
+        const idx = Number(el.getAttribute('data-index'));
+        state.form.tags = getBookTags({ tags: state.form.tags }).filter((_, i2) => i2 !== idx);
+        render();
+      });
+    });
+
     const coverUrlInput = document.getElementById('f-cover-url');
     if (coverUrlInput) coverUrlInput.addEventListener('input', e => { state.form.coverUrl = e.target.value; updateCoverPreview(); });
 
@@ -7394,6 +7524,9 @@ function attachHandlers() {
       if (!state.form.title.trim() || !authorList.length) return;
       state.form.authors = authorList;
       state.form.author = authorList.join(', ');
+      if (state.tagDraft) addFormTag(state.tagDraft);
+      state.tagDraft = '';
+      state.form.tags = getBookTags({ tags: state.form.tags });
       if (state.form.status !== 'done') state.form.endDate = '';
       // Saved as TBR: this attempt never happened, so start date and page progress reset too.
       if (state.form.status === 'tbr') { state.form.startDate = ''; state.form.currentPage = ''; }
@@ -7425,7 +7558,7 @@ function attachHandlers() {
       render();
     });
 
-    const closeHandler = () => { state.showForm = false; state.editingId = null; state.form = { ...emptyForm, quotes: [''] }; render(); };
+    const closeHandler = () => { state.tagDraft = ''; state.showForm = false; state.editingId = null; state.form = { ...emptyForm, quotes: [''] }; render(); };
     const closeBtn = document.getElementById('close-form');
     const cancelBtn = document.getElementById('cancel-form');
     if (closeBtn) closeBtn.addEventListener('click', closeHandler);
