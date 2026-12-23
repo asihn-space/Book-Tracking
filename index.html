@@ -97,7 +97,7 @@
   .preset-edit-preview { width: 100%; height: 56px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border); }
   .preset-inline-edit { margin-top: 20px; }
   .preset-edit-error { font-size: 12.5px; color: #B91C1C; margin: -8px 0 12px; }
-  .swatch-hint { font-size: 15px; color: var(--text-soft); margin: 14px 0 0; }
+  .swatch-hint { font-size: 14px; color: var(--text-soft); margin: 14px 0 0; }
 
   /* Dashboard modal */
   .dash-cat-row { display: flex; gap: 0; background: var(--surface); border-radius: 14px; padding: 4px; margin-bottom: 10px; border: 1px solid var(--accent-text); box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
@@ -244,14 +244,12 @@
   .cal-day-num { font-size: 10.5px; font-weight: 700; color: var(--text-faint); }
   .cal-day-cell.has-books .cal-day-num { color: var(--text); }
   .cal-day-count { position: absolute; bottom: 2px; right: 2px; z-index: 3; background: var(--accent); color: var(--accent-contrast); font-size: 8px; font-weight: 800; padding: 0 4px; border-radius: 9999px; line-height: 1.5; }
-  .cal-pop-date { font-size: 11px; font-weight: 700; color: var(--accent-text); text-transform: uppercase; letter-spacing: 0.03em; margin: 0 0 12px; }
-  .cal-pop-list { display: flex; flex-direction: column; gap: 14px; }
-  .cal-pop-row { display: flex; gap: 12px; align-items: center; }
-  .cal-pop-cover { width: 45px; flex-shrink: 0; }
-  .cal-pop-cover .cover-placeholder-letter { font-size: 18px; }
-  .cal-pop-title { font-family: var(--font-display); font-size: 14.5px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.3; }
-  .cal-pop-author { font-size: 12px; color: var(--text-soft); margin: 3px 0 0; }
-  .cal-pop-pages { font-size: 11.5px; color: var(--text-faint); margin: 2px 0 0; }
+  .cal-done-row { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+  .cal-done-cover { display: block; width: 30px; flex-shrink: 0; }
+  .cal-done-cover .cover-placeholder-letter { font-size: 13px; }
+  .cal-done-info { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 12px; color: var(--text-soft); line-height: 1.35; }
+  .cal-done-title { font-weight: 700; color: var(--text); }
+  .cal-done-tag { flex-shrink: 0; font-size: 11px; font-weight: 600; color: var(--accent-text); background: rgba(var(--accent-rgb), 0.18); border-radius: 6px; padding: 2px 7px; }
   .cal-dots { display: flex; gap: 1px; align-items: center; justify-content: center; min-height: 14.67px; }
   .cal-dot-icon { width: 9px; height: 6px; color: var(--accent-text); fill: currentColor; display: block; }
   .cal-dots.single .cal-dot-icon { width: 16.48px; height: 10.99px; }
@@ -320,7 +318,18 @@
   .mc-screen { --mc-deep: #4F6865; --mc-deep: color-mix(in srgb, var(--accent-dark) 70%, #000); position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #F8F6F3; color: #2c2c2a; font-family: Outfit, sans-serif; text-align: center; padding-top: env(safe-area-inset-top, 0px); user-select: none; -webkit-user-select: none; }
   .mc-screen, .mc-screen * { touch-action: pan-y; }
   .mc-screen > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; flex-shrink: 0; }
-  .mc-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0 24px; }
+  .mc-head { display: flex; align-items: center; gap: 6px; padding: 10px 14px 0; }
+  .mc-head h2 { white-space: nowrap; }
+  .mc-head .mc-x { margin-left: auto; flex-shrink: 0; }
+  .mcg { flex-shrink: 1; min-width: 0; }
+  .mcg-a { fill: var(--accent); }
+  .mcg-l { fill: var(--accent); fill: color-mix(in srgb, var(--accent) 45%, #fff); }
+  .mcg-d { fill: var(--accent-dark); }
+  .mcg-b { animation: mcg-bob 0.9s ease-in-out infinite alternate; }
+  .mcg-t { animation: mcg-blink 1.4s ease-in-out infinite alternate; }
+  @keyframes mcg-bob { from { transform: translateY(-5px) rotate(-4deg); } to { transform: translateY(5px) rotate(4deg); } }
+  @keyframes mcg-blink { to { opacity: 0.2; } }
+  @media (prefers-reduced-motion: reduce) { .mcg-b, .mcg-t { animation: none; } }
   .mc-head h2 { margin: 0; font-family: var(--font-script); font-size: 32px; font-weight: 400; }
   .mc-x { width: 44px; height: 44px; background: none; border: 0; color: inherit; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .mc-info { padding: 22px 24px 0; }
@@ -337,7 +346,7 @@
   .mc-section { position: relative; background: #fff; border: 1px solid var(--accent); border-radius: 18px; padding: 25px 22px 20px; margin-bottom: 28px; }
   .mc-section.mc-quotes { background: #fff; background: color-mix(in srgb, var(--accent) 28%, #fff); }
   .mc-section h3 { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0; padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--accent-contrast); font-size: 13px; font-weight: 500; line-height: 24px; }
-  .mc-note { font-family: 'STIX Two Text', serif; font-size: 12.5px; font-weight: 400; line-height: 1.75; }
+  .mc-note { font-family: 'STIX Two Text', serif; font-size: 13.5px; font-weight: 400; line-height: 1.75; }
   .mc-note .para { display: block; }
   .mc-note .para + .para { margin-top: 10px; }
   .mc-review { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
@@ -1211,6 +1220,21 @@ function updateReadingHistory(prevBook, newBook) {
     }
   }
 
+  // End Date revised on a finished book: the last record follows it, and any record
+  // dated after the new End Date is pulled back to that day.
+  if (newStatus === 'done' && prevStatus === 'done' && newBook.endDate && history.length) {
+    const [y, m, d] = newBook.endDate.split('-').map(Number);
+    const endDay = new Date(y, m - 1, d).getTime();
+    history.forEach((h, i) => {
+      const at = new Date(h.date);
+      const day = new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+      if (day > endDay || (i === history.length - 1 && day !== endDay)) {
+        at.setFullYear(y, m - 1, d);
+        history[i] = { ...h, date: at.toISOString() };
+      }
+    });
+  }
+
   const lastEntry = history.length ? history[history.length - 1] : { page: -1, date: null };
 
   if (newStatus === 'done') {
@@ -1706,7 +1730,7 @@ function openCarousel() {
   const root = document.createElement('div');
   root.className = 'mc-screen';
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'My Carousel');
-  root.innerHTML = `<div class="mc-head"><h2>My Carousel</h2><button type="button" class="mc-x" aria-label="Close">${ICONS.x}</button></div>`
+  root.innerHTML = `<div class="mc-head"><svg class="mcg" width="96" height="80" viewBox="0 0 240 200" aria-hidden="true"><defs><g id="mcg-face"><circle cx="-8" cy="-2" r="2.8" fill="#3a2e2e"/><circle cx="8" cy="-2" r="2.8" fill="#3a2e2e"/><circle cx="-7" cy="-3" r="1" fill="#fff"/><circle cx="9" cy="-3" r="1" fill="#fff"/><ellipse cx="-13" cy="5" rx="4.5" ry="3" fill="#F6A5BC"/><ellipse cx="13" cy="5" rx="4.5" ry="3" fill="#F6A5BC"/><path d="M-4 3q2 3 4 0q2 3 4 0" fill="none" stroke="#3a2e2e" stroke-width="1.4" stroke-linecap="round"/><path d="M0 19Q-8 13-17 17v12q9-3 17 2q8-5 17-2V17q-9-4-17 2z" fill="#fff" stroke="#738784" stroke-width="2" stroke-linejoin="round"/><circle cx="-17" cy="23" r="4.5"/><circle cx="17" cy="23" r="4.5"/></g></defs><path class="mcg-a" d="M120 14L18 66h204z"/><path fill="#fff" d="M120 14L69 66h34zM120 14l17 52h34z"/><path class="mcg-l" d="M18 66q12.75 18 25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0z"/><circle cx="120" cy="12" r="7" fill="#FAC775"/><path d="M56 70v100M120 70v100M184 70v100" stroke="#E5C589" stroke-width="4"/><g transform="translate(56 122)"><g class="mcg-b" fill="#fff" stroke="#e4b9c6" stroke-width="1.5"><ellipse cx="-9" cy="-30" rx="6" ry="17"/><ellipse cx="9" cy="-30" rx="6" ry="17"/><ellipse rx="25" ry="23"/><use href="#mcg-face" stroke="none"/></g></g><g transform="translate(120 128)"><g class="mcg-b" style="animation-delay:-.6s" fill="#FBD08A"><path d="M-23-8l2-24 17 12zM23-8l-2-24-17 12z"/><ellipse rx="26" ry="23"/><use href="#mcg-face"/></g></g><g transform="translate(184 122)"><g class="mcg-b" style="animation-delay:-1.2s" fill="#C99A7B"><circle cx="-18" cy="-18" r="9"/><circle cx="18" cy="-18" r="9"/><ellipse rx="25" ry="23"/><use href="#mcg-face"/></g></g><rect class="mcg-a" x="20" y="168" width="200" height="13" rx="6"/><rect class="mcg-d" x="36" y="181" width="168" height="9" rx="4"/><g fill="#EAB308"><path class="mcg-t" d="M22 24l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path class="mcg-t" style="animation-delay:-.7s" d="M212 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g></svg><h2>My Carousel</h2><button type="button" class="mc-x" aria-label="Close">${ICONS.x}</button></div>`
     + (N ? `<div class="mc-info"></div><div class="mc-sheet"></div><div class="mc-stage" tabindex="0">${items.map(it => `<div class="mc-card">${renderCoverPlaceholder(it.b.title)}${it.b.coverUrl ? `<img class="cover-img-layer" draggable="false" src="${esc(it.b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}${ribbon(it.rating)}</div>`).join('')}</div>` : '<p class="mc-empty">No finished books yet.</p>');
   document.body.appendChild(root);
   const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
@@ -3471,7 +3495,7 @@ function getReadingActivityByDate() {
         const dayNum = Math.round((g.sod - groups[0].sod) / 86400000) + 1;
         const e = map[g.key] || (map[g.key] = { pages: 0, items: [] });
         e.pages += pages;
-        e.items.push({ title: b.title, dayNum, pages });
+        e.items.push({ id: b.id, cycle: c.n, title: b.title, dayNum, pages });
       });
     });
   });
@@ -3480,11 +3504,25 @@ function getReadingActivityByDate() {
 function calHeatLevel(p) { return p <= 0 ? 0 : p <= 10 ? 1 : p <= 25 ? 2 : p <= 50 ? 3 : p <= 100 ? 4 : p <= 200 ? 5 : 6; }
 function renderCalendarReadStrip(activity) {
   const key = state.calendarReadDate;
-  const act = key ? activity[key] : null;
-  if (!act) return '';
-  const multi = act.items.length > 1;
-  const lines = act.items.map(it => `<p class="cal-read-line">${esc(it.title)} · Day ${it.dayNum}${multi ? ` · +${it.pages} page${it.pages === 1 ? '' : 's'}` : ''}</p>`).join('');
-  return `<div class="cal-read-strip"><p class="cal-read-head">${calFmtDateHead(key)} · +${act.pages} page${act.pages === 1 ? '' : 's'}</p>${lines}</div>`;
+  if (!key) return '';
+  const act = activity[key];
+  const done = getCalendarDoneBooksByDate()[key] || [];
+  if (!act && !done.length) return '';
+  const items = act ? act.items : [];
+  const plus = n => `+${n} page${n === 1 ? '' : 's'}`;
+  const used = new Set();
+  const doneRows = done.map(b => {
+    const it = items.find(x => !used.has(x) && x.id === b.id && x.cycle === b.cycleN);
+    if (it) used.add(it);
+    return `<button type="button" class="cal-done-row" data-action="pie-open-book" data-id="${b.id}">
+      <span class="cover cal-done-cover">${renderCoverPlaceholder(b.title)}${b.coverUrl ? `<img class="cover-img-layer" src="${esc(b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}</span>
+      <span class="cal-done-info"><span class="cal-done-title">${esc(b.title)}</span>${it ? `<span>Day ${it.dayNum} · ${plus(it.pages)}</span>` : ''}</span>
+      <span class="cal-done-tag">Finished</span>
+    </button>`;
+  }).join('');
+  const multi = done.length + items.length - used.size > 1;
+  const lines = items.filter(it => !used.has(it)).map(it => `<p class="cal-read-line">${esc(it.title)} · Day ${it.dayNum}${multi ? ` · ${plus(it.pages)}` : ''}</p>`).join('');
+  return `<div class="cal-read-strip"><p class="cal-read-head">${calFmtDateHead(key)}${act ? ` · ${plus(act.pages)}` : ''}</p>${doneRows}${lines}</div>`;
 }
 
 function calDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
@@ -3510,7 +3548,7 @@ function renderCalendarSection() {
     if (day === null) return `<div class="cal-day-cell cal-day-blank"></div>`;
     const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const books = byDate[dateKey] || [];
-    const isSelected = state.calendarSelectedDate === dateKey;
+    const isSelected = state.calendarReadDate === dateKey;
     const num = `<span class="cal-day-head"><span class="cal-day-num">${day}</span></span>`;
     if (!books.length) {
       const act = activity[dateKey];
@@ -3521,7 +3559,7 @@ function renderCalendarSection() {
     const b = books[0];
     const cover = `<div class="cover cal-cell-cover">${renderCoverPlaceholder(b.title)}${b.coverUrl ? `<img class="cover-img-layer" src="${esc(b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}</div>`;
     const count = books.length > 1 ? `<span class="cal-day-count">+${books.length - 1}</span>` : '';
-    return `<button type="button" class="cal-day-cell has-books${isSelected ? ' selected' : ''}" data-action="calendar-pick-day" data-date="${dateKey}" aria-label="${esc(books.map(x => x.title).join(', '))}">${cover}${num}${count}</button>`;
+    return `<button type="button" class="cal-day-cell has-books${isSelected ? ' selected' : ''}" data-action="calendar-pick-read-day" data-date="${dateKey}" aria-label="${esc(books.map(x => x.title).join(', '))}">${cover}${num}${count}</button>`;
   }).join('');
 
   return `
@@ -3583,29 +3621,6 @@ function renderCalYearSheet() {
     </div>`;
 }
 
-function renderCalendarPopup() {
-  const dateKey = state.calendarSelectedDate;
-  if (!dateKey) return '';
-  const books = getCalendarDoneBooksByDate()[dateKey] || [];
-  if (!books.length) return '';
-  const rows = books.map(b => `
-    <div class="cal-pop-row">
-      <div class="cover cal-pop-cover">${renderCoverPlaceholder(b.title)}${b.coverUrl ? `<img class="cover-img-layer" src="${esc(b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}</div>
-      <div>
-        <p class="cal-pop-title">${esc(b.title)}</p>
-        <p class="cal-pop-author">${esc(b.author)}</p>
-        ${b.totalPages ? `<p class="cal-pop-pages">${esc(b.totalPages)} pages</p>` : ''}
-      </div>
-    </div>`).join('');
-  return `
-    <div class="timeline-popup-backdrop" data-action="calendar-close-day">
-      <div class="detail-sheet timeline-popup" data-action="stop">
-        <p class="cal-pop-date">${calFmtDateHead(dateKey)}</p>
-        <div class="cal-pop-list">${rows}</div>
-      </div>
-    </div>`;
-}
-
 function renderDashboardTab() {
   const cat = state.dashboardCategory;
   if (state.pieSel && cat !== (state.pieSel.kind === 'finish' ? 'year' : 'statistics')) state.pieSel = null;
@@ -3623,7 +3638,6 @@ function renderDashboardTab() {
       ${catRow}
       <div class="dash-content${anim}">${content}</div>
     </div>
-    ${cat === 'calendar' ? renderCalendarPopup() : ''}
     ${cat === 'statistics' || cat === 'year' ? renderPiePopup() : ''}
     ${cat === 'calendar' && state.showCalMonthSheet ? renderCalMonthSheet() : ''}
     ${cat === 'calendar' && state.showCalYearSheet ? renderCalYearSheet() : ''}
@@ -7491,13 +7505,6 @@ function attachHandlers() {
         state.showCalYearSheet = false;
         render();
       });
-    } else if (action === 'calendar-pick-day') {
-      el.addEventListener('click', () => {
-        const dateKey = el.getAttribute('data-date');
-        state.calendarSelectedDate = state.calendarSelectedDate === dateKey ? null : dateKey;
-        state.calendarReadDate = null;
-        render();
-      });
     } else if (action === 'calendar-pick-read-day') {
       el.addEventListener('click', () => {
         const dateKey = el.getAttribute('data-date');
@@ -7527,8 +7534,6 @@ function attachHandlers() {
         state.pieSel = finishMeasure(el);
         render();
       });
-    } else if (action === 'calendar-close-day') {
-      el.addEventListener('click', e => { e.stopPropagation(); state.calendarSelectedDate = null; render(); });
     } else if (action === 'pie-open-slice') {
       el.addEventListener('click', e => { e.stopPropagation(); pieToggleSlice(el); });
     } else if (action === 'pie-open-book') {
