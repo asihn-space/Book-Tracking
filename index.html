@@ -314,6 +314,14 @@
   .mc-bunny { animation: mc-hop 2.4s ease-in-out infinite; }
   @keyframes mc-hop { 0%, 60%, 100% { translate: 0 0; rotate: 0deg; } 70% { translate: 0 -4px; rotate: -6deg; } 85% { translate: 0 0; rotate: 4deg; } }
   @media (prefers-reduced-motion: reduce) { .mc-bunny { animation: none; } }
+  .q-balloon, .q-fly { position: fixed; z-index: 23; pointer-events: none; }
+  .q-balloon { right: max(8px, calc(50% - 312px)); top: 22%; animation: q-float 6s ease-in-out infinite alternate; }
+  .q-fly { left: max(8px, calc(50% - 312px)); bottom: 110px; animation: q-flutter 8s ease-in-out infinite; }
+  .q-wings { transform-box: fill-box; transform-origin: center; animation: q-flap 0.5s ease-in-out infinite alternate; }
+  @keyframes q-float { to { translate: -8px 40px; rotate: 5deg; } }
+  @keyframes q-flutter { 25% { translate: 30px -45px; rotate: 12deg; } 50% { translate: 8px -95px; rotate: -8deg; } 75% { translate: 34px -40px; rotate: 10deg; } }
+  @keyframes q-flap { to { transform: scaleX(0.55); } }
+  @media (prefers-reduced-motion: reduce) { .q-balloon, .q-fly, .q-wings { animation: none; } }
   .mc-screen { --mc-deep: #4F6865; --mc-deep: color-mix(in srgb, var(--accent-dark) 70%, #000); position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #F8F6F3; color: #2c2c2a; font-family: Outfit, sans-serif; text-align: center; padding-top: env(safe-area-inset-top, 0px); user-select: none; -webkit-user-select: none; }
   .mc-screen, .mc-screen * { touch-action: pan-y; }
   .mc-screen > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; flex-shrink: 0; }
@@ -3708,7 +3716,7 @@ function renderQuotes() {
         <button type="button" class="btn-secondary-sm" data-action="share-quotes" ${selected.length === 0 ? 'disabled' : ''}>${ICONS.share} Share</button>
       </div>
     </div>` : '';
-  return `<div class="quotes-view"><div class="quotes-wall">${cards}</div></div>${toolbar}${state.expandedQuoteIndex !== null ? renderQuoteExpandSheet(state.expandedQuoteIndex) : ''}`;
+  return `<div class="quotes-view"><svg class="q-balloon" width="54" height="72" viewBox="12 2 66 114" aria-hidden="true"><circle cx="45" cy="34" r="30" style="fill:var(--accent)"/><ellipse cx="45" cy="34" rx="13" ry="30" fill="#fff"/><path d="M26 57L36 99M64 57L54 99" fill="none" stroke-width="1.6" style="stroke:var(--accent-dark)"/><circle cx="45" cy="93" r="13" fill="#FAE08A"/><path d="M45 80q-3-6 2-7" fill="none" stroke="#EF9F27" stroke-width="1.5"/><path d="M38 92q2.5-3.5 5 0M47 92q2.5-3.5 5 0" fill="none" stroke="#3a2e2e" stroke-width="1.3" stroke-linecap="round"/><circle cx="36" cy="96" r="2.2" fill="#F6A5BC"/><circle cx="54" cy="96" r="2.2" fill="#F6A5BC"/><path d="M42 94h6l-3 4z" fill="#EF9F27"/><rect x="30" y="98" width="30" height="17" rx="5" fill="#E5C589"/></svg><svg class="q-fly" width="38" height="32" viewBox="6 10 68 46" aria-hidden="true"><path class="q-wings" d="M40 36C28 10 8 18 18 34c-12 8 6 24 22 2zM40 36c12-26 32-18 22-2 12 8-6 24-22 2z" style="fill:var(--accent)"/><path d="M40 26v24M40 27l-6-9M40 27l6-9" fill="none" stroke-width="2" stroke-linecap="round" style="stroke:var(--accent-dark)"/></svg><div class="quotes-wall">${cards}</div></div>${toolbar}${state.expandedQuoteIndex !== null ? renderQuoteExpandSheet(state.expandedQuoteIndex) : ''}`;
 }
 
 function renderQuoteExpandSheet(index) {
