@@ -310,10 +310,10 @@
   .welcome-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
   .welcome-line .welcome-row { min-width: 0; }
   .mc-pill { position: relative; flex-shrink: 0; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font: 600 13px Outfit, sans-serif; padding: 8px 14px 8px 46px; cursor: pointer; }
-  .mc-bunny { position: absolute; left: 6px; top: -25px; pointer-events: none; }
-  .mc-wiggle .mc-bunny { animation: mc-wig 1s ease 0.3s; }
-  @keyframes mc-wig { 30% { translate: 0 -4px; } 65% { translate: 0 1px; } }
-  @media (prefers-reduced-motion: reduce) { .mc-wiggle .mc-bunny { animation: none; } }
+  .mc-bunny { position: absolute; left: 6px; top: -27px; pointer-events: none; }
+  .mc-bunny { animation: mc-hop 2.4s ease-in-out infinite; }
+  @keyframes mc-hop { 0%, 60%, 100% { translate: 0 0; rotate: 0deg; } 70% { translate: 0 -4px; rotate: -6deg; } 85% { translate: 0 0; rotate: 4deg; } }
+  @media (prefers-reduced-motion: reduce) { .mc-bunny { animation: none; } }
   .mc-screen { --mc-deep: #4F6865; --mc-deep: color-mix(in srgb, var(--accent-dark) 70%, #000); position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #F8F6F3; color: #2c2c2a; font-family: Outfit, sans-serif; text-align: center; padding-top: env(safe-area-inset-top, 0px); user-select: none; -webkit-user-select: none; }
   .mc-screen, .mc-screen * { touch-action: pan-y; }
   .mc-screen > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; flex-shrink: 0; }
@@ -1706,7 +1706,7 @@ function getStatusPillStyle(key) {
 
 function renderCarouselPill() {
   const wiggle = !window._mcWiggled; window._mcWiggled = true;
-  return `<button type="button" class="mc-pill${wiggle ? ' mc-wiggle' : ''}" data-mc-open><svg class="mc-bunny" width="39" height="52" viewBox="9 0 46 62" aria-hidden="true"><g fill="#fff" stroke="#e4b9c6" stroke-width="1.5"><ellipse cx="24" cy="12" rx="5" ry="11" transform="rotate(-10 24 12)"/><ellipse cx="40" cy="12" rx="5" ry="11" transform="rotate(10 40 12)"/><path d="M17 30a15 15 0 1130 0z"/></g><circle cx="26" cy="23" r="2.3" fill="#3a2e2e"/><circle cx="38" cy="23" r="2.3" fill="#3a2e2e"/><path d="M32 35q-8-6-18-2v20q10-4 18 2q8-6 18-2V33q-10-4-18 2zM32 35v20" fill="#fff" stroke-width="1.5" stroke-linejoin="round" style="stroke:var(--accent-dark)"/><g fill="#fff" stroke="#e4b9c6"><circle cx="14" cy="42" r="4"/><circle cx="50" cy="42" r="4"/></g></svg>My Carousel</button>`;
+  return `<button type="button" class="mc-pill${wiggle ? ' mc-wiggle' : ''}" data-mc-open><svg class="mc-bunny" width="39" height="54" viewBox="9 0 46 64" aria-hidden="true"><g fill="#fff" stroke="#e4b9c6" stroke-width="1.5"><ellipse cx="24" cy="12" rx="5" ry="11" transform="rotate(-10 24 12)"/><ellipse cx="40" cy="12" rx="5" ry="11" transform="rotate(10 40 12)"/><path d="M15 32a17 16 0 1134 0z"/></g><ellipse cx="21" cy="29" rx="3.5" ry="2.2" fill="#F6A5BC"/><ellipse cx="43" cy="29" rx="3.5" ry="2.2" fill="#F6A5BC"/><path d="M29 28q1.5 2.2 3 0q1.5 2.2 3 0" fill="none" stroke="#3a2e2e" stroke-width="1.2" stroke-linecap="round"/><path d="M23 24q3-4 6 0M35 24q3-4 6 0" fill="none" stroke="#3a2e2e" stroke-width="1.6" stroke-linecap="round"/><path d="M32 37q-8-6-18-2v20q10-4 18 2q8-6 18-2V35q-10-4-18 2zM32 37v20" fill="#fff" stroke-width="1.5" stroke-linejoin="round" style="stroke:var(--accent)"/><g fill="#fff" stroke="#e4b9c6"><circle cx="14" cy="44" r="4"/><circle cx="50" cy="44" r="4"/></g></svg>My Carousel</button>`;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-mc-open]')) openCarousel(); });
 
