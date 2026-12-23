@@ -675,7 +675,6 @@
 
   button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .celebration-overlay { position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; border-radius: inherit; width: 100%; height: 100%; display: block; }
-  .achievement-body { display: flex; flex-direction: column; align-items: center; padding: 24px 20px 32px; position: relative; overflow: hidden; }
   .achievement-card { position: relative; z-index: 6; width: 100%; max-width: 320px; background: var(--surface); border: 1px solid var(--accent-text); border-radius: 20px; padding: 28px 20px 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.12); }
   .achievement-cover { width: 150px; aspect-ratio: 2/3; margin: 0 auto 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 14px 32px rgba(0,0,0,0.22); background: var(--bg); display: flex; align-items: center; justify-content: center; color: var(--text-faint); }
   .achievement-cover img { width: 100%; height: 100%; object-fit: cover; }
@@ -685,6 +684,57 @@
   .achievement-author { font-size: 13px; color: var(--text-soft); margin: 0 0 16px; }
   .achievement-days-pill { display: inline-block; background: var(--accent); color: var(--accent-contrast); font-weight: 700; font-size: 13px; padding: 8px 18px; border-radius: 9999px; }
   .achievement-actions { position: relative; z-index: 6; margin-top: 18px; width: 100%; max-width: 320px; }
+
+  /* ---- Finished achievement: layer melayang ---- */
+  #ach-layer { position: fixed; inset: 0; z-index: 45; display: flex; opacity: 0; transition: opacity .3s; background: rgba(24,24,27,.34); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); }
+  #ach-layer.on { opacity: 1; }
+  .ach-scroller { margin: auto; width: 100%; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: calc(64px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom)); }
+  .ach-scroller > * { flex: none; }
+  .ach-pop { width: 100%; max-width: 320px; transform: translateY(60px) scale(.82); opacity: 0; transition: transform .6s cubic-bezier(.2,1.35,.4,1), opacity .3s; }
+  #ach-layer.on .ach-pop { transform: none; opacity: 1; }
+  .ach-bob { animation: ach-bob 4.5s ease-in-out infinite; }
+  @keyframes ach-bob { 0%, 100% { transform: translateY(0) rotate(-.4deg); } 50% { transform: translateY(-10px) rotate(.4deg); } }
+  #ach-layer .achievement-card { max-width: none; box-shadow: 0 36px 70px rgba(0,0,0,.38), 0 8px 20px rgba(0,0,0,.18); }
+  #ach-layer .achievement-card > :not(#ach-doodles) { position: relative; z-index: 1; }
+  #ach-layer .achievement-cover { margin-bottom: 12px; }
+  #ach-layer .achievement-card p { text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 6px var(--surface); }
+  #ach-layer .achievement-heading { font-family: 'Alex Brush', cursive; font-weight: 400; font-size: 38px; line-height: 23px; min-height: 23px; text-transform: none; letter-spacing: 0; color: var(--text); margin-bottom: 9px; }
+  #ach-layer .btn, #ach-layer .btn-secondary-sm { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--surface); }
+  #ach-layer .btn-primary { background: var(--accent); }
+  #ach-layer .form-actions { margin: 0; }
+  #achievement-confetti { position: fixed; }
+  .ach-x { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 20; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.9); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+  .ach-dd { overflow: visible; pointer-events: none; fill: none; stroke: var(--accent-text); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  .ach-star .ach-f { fill: #FFC700; }
+  .ach-star .ach-d { stroke: #CA8A04; }
+  #ach-layer .achievement-author:has(+ .ach-rating) { margin-bottom: 6px; }
+  #ach-layer .ach-rating { display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 700; font-size: 15px; margin: 0 0 12px; }
+  .ach-rating span { color: #FFC700; font-size: 18px; line-height: 1; }
+  .ach-scene { position: absolute; left: 0; top: 0; width: 100%; height: auto; }
+  .ach-d { stroke-dasharray: 1; animation: ach-draw var(--t,1s) var(--w,0s) ease-in-out both; }
+  @keyframes ach-draw { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } }
+  .ach-f { fill: var(--accent); stroke: none; animation: ach-fade .9s var(--w) ease-out both; }
+  @keyframes ach-fade { from { opacity: 0; } }
+  .ach-float { animation: ach-float 3.2s ease-in-out infinite alternate; }
+  @keyframes ach-float { to { translate: 0 -7px; rotate: 5deg; } }
+  .ach-drift { animation: ach-drift 5s ease-in-out infinite alternate; }
+  @keyframes ach-drift { to { translate: 6px 0; } }
+  .ach-kid { animation: ach-fade .5s .2s both; }
+  .ach-yay { animation: ach-yay 1.1s ease-in-out infinite; }
+  @keyframes ach-yay { 0%, 100% { transform: none; } 8% { transform: scale(1.15,.82); } 28% { transform: translateY(-24px) scale(.94,1.08); } 48% { transform: scale(1.12,.86); } 64% { transform: translateY(-12px); } 78% { transform: none; } }
+  .ach-wingo { transform-box: fill-box; transform-origin: 0 0; animation: ach-wr .18s ease-in-out infinite alternate; }
+  .ach-side { animation: ach-out .01s both; }
+  .ach-front { opacity: 0; animation: ach-in .01s forwards; }
+  @keyframes ach-out { to { opacity: 0; } }
+  @keyframes ach-in { to { opacity: 1; } }
+  .ach-wl { transform-box: fill-box; transform-origin: 100% 0; animation: ach-wl .2s ease-in-out infinite alternate; }
+  .ach-wr { transform-box: fill-box; transform-origin: 0 0; animation: ach-wr .2s ease-in-out infinite alternate; }
+  @keyframes ach-wl { to { transform: rotate(55deg); } }
+  @keyframes ach-wr { to { transform: rotate(-55deg); } }
+  .ach-wrap { display: inline-block; position: relative; }
+  .ach-write { display: inline-block; padding: 0 4px; animation: ach-write 1.8s .6s linear both; }
+  @keyframes ach-write { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } }
+  @media (prefers-reduced-motion: reduce) { .ach-pop { transform: none; } .ach-side { display: none; } .ach-front { opacity: 1; } }
   @keyframes celebration-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
@@ -1714,13 +1764,13 @@ function render() {
     ${state.expandedId ? renderDetailModal(state.books.find(b => b.id === state.expandedId)) : ''}
     ${state.readAgainId ? renderReadAgainPopup() : ''}
     ${state.showSettings ? renderSettingsModal() : ''}
-    ${state.showAchievement ? renderAchievementModal() : ''}
     ${state.showWrapup ? renderWrapupModal() : ''}
     ${state.showYearStatPicker ? renderYearStatPicker() : ''}
     ${state.showQuoteShare ? renderQuoteShareModal() : ''}
     ${state.showForm ? renderForm() : ''}
   `;
   attachHandlers();
+  syncAchievementLayer();
   const activeHistTab = app.querySelector('.hist-tab.active');
   if (activeHistTab && activeHistTab.scrollIntoView) { try { activeHistTab.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
   updateHistTabFades();
@@ -2614,37 +2664,139 @@ function launchConfetti(canvasId) {
   rafId = requestAnimationFrame(frame);
 }
 
-function renderAchievementModal() {
-  const book = state.achievementBook;
-  if (!book) return '';
+// ---- Finished achievement: kartu melayang + tangga, owl, dan doodle yang digambar ----
+// Layer ini ditempel di <body>, di luar #app, supaya animasinya tidak mengulang saat render() dipanggil lagi (mis. sinkronisasi).
+function achDrawDoodles() {
+  const $ = id => document.getElementById(id);
+  const D=(d,w,t,extra='')=>`<path class="ach-d" pathLength="1" d="${d}" style="--w:${w}s;--t:${t}s;${extra}"/>`;
+  const F=(d,w)=>`<path class="ach-f" d="${d}" style="--w:${w}s"/>`;
+  const leaf=(d,w)=>F(d,w+.7)+D(d,w,.7);
+  const star=(x,y,r,w)=>{const d=`M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z`;return `<g class="ach-star">${leaf(d,w)}</g>`};
+  const svg=(cls,w,h,body)=>`<svg class="ach-dd ${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
+  const card=document.querySelector('#ach-layer .achievement-card');
+    const H=Math.round(card.offsetHeight*320/card.offsetWidth);                       // tinggi kartu dalam satuan gambar
+    const textY=Math.round(card.querySelector('.achievement-heading').offsetTop*320/card.offsetWidth)-2;
+    $('ach-congrats').innerHTML=`<span class="ach-wrap"><span class="ach-write">Congratulations!</span></span>`;
+    // tangga rumah: mulai di pojok kanan bawah (curam, supaya tidak menabrak judul), lalu landai di belakang cover ke kiri atas
+    const pts=[[318,H-33]];  // sudut awal tiap anak tangga
+    for(let i=0;i<9;i++){ const [x,y]=pts[i]; pts.push([x-294/9,y-(H-227)/9]); }
+    const N=pts.length-1;
+    const T=i=>({x0:pts[i][0], x1:pts[i+1][0], y:pts[i][1]-(H-227)/9});
+    const at=i=>i<2?.2+i*.3:.8+(i-2)*.42;
+    let stairs='';
+    for(let i=0;i<N;i++){
+      const {x0,x1,y}=T(i);
+      stairs+=F(`M${x0} ${y}H${x1}v7H${x0}z`,at(i)+.3)+D(`M${x0} ${pts[i][1]}V${y}H${x1}`,at(i),.36,'stroke-width:2');
+    }
+    const cloud=(x,y,k,w)=>`<g transform="translate(${x} ${y}) scale(${k})"><g class="ach-drift">${leaf('M8 24q-10 -2 -6 -10q4 -6 11 -3q2 -12 15 -11q11 1 13 11q12 -2 12 7q-1 7 -10 6z',w)}</g></g>`;
+    const book=(x,y,r,w)=>`<g transform="translate(${x} ${y}) rotate(${r})"><g class="ach-float" style="animation-delay:${w}s">${F('M0 4q9 -7 17 1q8 -8 17 -1v17q-9 -5 -17 2q-8 -7 -17 -2z',w+.6)}${D('M0 4q9 -7 17 1q8 -8 17 -1v17q-9 -5 -17 2q-8 -7 -17 -2zM17 5v18M5 9q4 -2 8 0M21 9q4 -2 8 0',w,1)}</g></g>`;
+    const owl=`<g id="ach-owl"><g class="ach-yay"><g class="ach-kid"><g class="ach-side">
+      <path d="M10 -10L19 -4L9 -5Z" style="fill:var(--accent-dark);stroke:var(--accent-dark)"/>
+      <path d="M-11 -27L-12 -41L-3 -34L6 -40L7 -31Q12 -28 13 -18Q14 -4 1 -3Q-12 -3 -12 -18Q-12 -24 -9 -27Z" style="fill:var(--accent);stroke:var(--accent-dark);stroke-width:1.6"/>
+      <circle cx="-6" cy="-24" r="7" style="fill:var(--surface);stroke:var(--accent-dark)"/>
+      <circle cx="-8" cy="-24" r="2.6" style="fill:#18181B;stroke:none"/>
+      <path d="M-12 -23L-19 -19L-11 -17Z" style="fill:#FF9F45;stroke:none"/>
+      <path class="ach-wingo" d="M-1 -19Q11 -19 12 -7Q3 -8 -1 -19Z" style="fill:var(--accent-dark);stroke:var(--accent-dark)"/>
+      <path d="M-4 -3v3h-5M4 -3v3h-5" style="stroke:#FF9F45;stroke-width:1.8"/>
+    </g><g class="ach-front">
+      <path class="ach-wl" d="M-11 -18q-13 2 -9 14q8 -1 10 -7Z" style="fill:var(--accent-dark);stroke:var(--accent-dark)"/>
+      <path class="ach-wr" d="M11 -18q13 2 9 14q-8 -1 -10 -7Z" style="fill:var(--accent-dark);stroke:var(--accent-dark)"/>
+      <path d="M-11 -24L-13 -39L-4 -32Q0 -34 4 -32L13 -39L11 -24Q16 -14 11 -6Q0 1 -11 -6Q-16 -14 -11 -24Z" style="fill:var(--accent);stroke:var(--accent-dark);stroke-width:1.6"/>
+      <circle cx="-5.5" cy="-22" r="6" style="fill:var(--surface);stroke:var(--accent-dark)"/><circle cx="5.5" cy="-22" r="6" style="fill:var(--surface);stroke:var(--accent-dark)"/>
+      <path d="M-9 -21q3.5 -5 7 0M2 -21q3.5 -5 7 0" style="stroke:#18181B;stroke-width:1.8"/>
+      <path d="M-2.6 -17h5.2l-2.6 5z" style="fill:#FF9F45;stroke:none"/>
+      <path d="M-7 -2v3M-4 -2v3M4 -2v3M7 -2v3M-4 -8l2 3l2 -3l2 3l2 -3" style="stroke:#FF9F45;stroke-width:1.6"/>
+    </g></g></g></g>`;
+    $('ach-doodles').innerHTML=svg('ach-scene',320,H,
+      cloud(10,8,.9,.6)+cloud(250,30,1,1.4)+
+      book(20,92,-14,2)+book(262,100,14,3)+book(20,H-58,-10,4)+book(262,200,-10,3.5)+
+      star(68,30,7,1)+star(286,H-20,10,2.4)+star(56,H-26,5,3.4)+star(296,78,5,4.2)+star(294,160,7,5.2)+
+      `<mask id="ach-behind" maskUnits="userSpaceOnUse" x="-20" y="-20" width="360" height="${H+40}"><rect x="-20" y="-20" width="360" height="${H+40}" style="fill:#fff;stroke:none"/><rect x="52" y="${textY}" width="216" height="${H-textY-14}" rx="14" style="fill:#666;stroke:none"/></mask>`+
+      '<g mask="url(#ach-behind)">'+stairs+'</g>'+
+      owl);
+    // owl loncat satu anak tangga setiap kali tangga berikutnya selesai digambar
+    const pos=i=>{const t=T(i);return [(t.x0+t.x1)/2,t.y]};
+    const tr=(x,y)=>`translate(${x}px,${y}px)`;
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const end=pos(N-1);
+    const owlEl=$('ach-owl'); owlEl.style.transform=tr(...(reduce?end:pos(0)));
+    if(reduce) return;
+    const total=at(N-1)+.5, o=v=>v/total;
+    const k=[{transform:tr(...pos(0)),offset:0}];
+    let prev=pos(0);
+    for(let i=1;i<N;i++){
+      const next=pos(i), t=at(i)+.25, hop=.26;
+      k.push({transform:tr(...prev),offset:o(t-.05),easing:'ease-out'});
+      k.push({transform:tr((prev[0]+next[0])/2,Math.min(prev[1],next[1])-16),offset:o(t-.05+hop/2),easing:'ease-in'});
+      k.push({transform:tr(...next),offset:o(t-.05+hop)});
+      prev=next;
+    }
+    k.push({transform:tr(...end),offset:1});
+    owlEl.animate(k,{duration:total*1000,fill:'both'});
+    // sampai puncak: lompat-lompat kegirangan + kepak sayap + percikan
+    owlEl.querySelector('.ach-yay').style.animationDelay=total-.3+'s';
+    owlEl.querySelectorAll('.ach-wingo,.ach-wl,.ach-wr,.ach-side,.ach-front').forEach(e=>e.style.animationDelay=total-.2+'s');
+    owlEl.ownerSVGElement.insertAdjacentHTML('beforeend',star(14,142,6,total-.2)+star(66,160,7,total+.1)+star(46,130,5,total+.4));
+}
+
+function achCelebrate() {
+  if (!document.getElementById('ach-layer')) return;
+  achDrawDoodles();
+  launchConfetti('achievement-confetti');
+}
+
+function syncAchievementLayer() {
+  let layer = document.getElementById('ach-layer');
+  const book = state.showAchievement ? state.achievementBook : null;
+  if (layer && (!book || layer.dataset.book !== String(book.id))) {
+    const c = layer.querySelector('canvas'); if (c && c._confettiStop) c._confettiStop();
+    document.body.style.overflow = layer._overflow || '';
+    layer.remove(); layer = null;
+  }
+  if (!book || layer) return;
   const days = (book.startDate && book.endDate) ? daysBetween(book.startDate, book.endDate) : null;
-  return `
-    <div class="modal">
-      <div class="modal-inner">
-        <div class="modal-header">
-          <h2>Achievement Unlocked</h2>
-          <button id="close-achievement" aria-label="Close">${ICONS.x}</button>
+  layer = document.createElement('div');
+  layer.id = 'ach-layer';
+  layer.dataset.book = String(book.id);
+  layer.setAttribute('role', 'dialog');
+  layer.setAttribute('aria-modal', 'true');
+  layer.setAttribute('aria-label', 'Achievement Unlocked');
+  layer.innerHTML = `
+    <button type="button" class="ach-x" id="close-achievement" aria-label="Close">${ICONS.x}</button>
+    <div class="ach-scroller">
+      <div class="ach-pop"><div class="ach-bob">
+        <div class="achievement-card">
+          <div id="ach-doodles"></div>
+          <div class="achievement-cover">${book.coverUrl ? `<img src="${esc(book.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ICONS.book}</div>
+          <p class="achievement-heading" id="ach-congrats">&nbsp;</p>
+          <p class="achievement-sub">${getPastReads(book).length ? "You've finished rereading" : "You've finished reading"}</p>
+          <p class="achievement-title">${esc(book.title)}</p>
+          <p class="achievement-author">${esc(book.author)}</p>
+          ${Number(book.rating) > 0 ? `<p class="ach-rating"><span aria-hidden="true">★</span> ${Number(book.rating).toFixed(1)}/10</p>` : ''}
+          ${days != null ? `<div class="achievement-days-pill">${days} Day${days === 1 ? '' : 's'} of Reading</div>` : ''}
         </div>
-        <div class="modal-body achievement-body">
-          <canvas class="celebration-overlay" id="achievement-confetti"></canvas>
-          <div class="achievement-card">
-            <div class="achievement-cover">${book.coverUrl ? `<img src="${esc(book.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ICONS.book}</div>
-            <p class="achievement-heading">Congratulations!</p>
-            <p class="achievement-sub">${getPastReads(book).length ? "You've finished rereading" : "You've finished reading"}</p>
-            <p class="achievement-title">${esc(book.title)}</p>
-            <p class="achievement-author">${esc(book.author)}</p>
-            ${days != null ? `<div class="achievement-days-pill">${days} Day${days === 1 ? '' : 's'} of Reading</div>` : ''}
-          </div>
-          <div class="achievement-actions">
-            <button type="button" class="btn-secondary-sm" id="replay-confetti-btn" style="width:100%;margin-bottom:10px;">${ICONS.repeat} Replay Confetti</button>
-            <div class="form-actions" style="margin:0;">
-              <button type="button" class="btn" id="save-achievement-btn">${ICONS.download} Save image</button>
-              <button type="button" class="btn btn-primary" id="share-achievement-btn">${ICONS.share} Share</button>
-            </div>
-          </div>
+      </div></div>
+      <div class="achievement-actions">
+        <button type="button" class="btn-secondary-sm" id="replay-confetti-btn" style="width:100%;margin-bottom:10px;">${ICONS.repeat} Replay</button>
+        <div class="form-actions">
+          <button type="button" class="btn" id="save-achievement-btn">${ICONS.download} Save image</button>
+          <button type="button" class="btn btn-primary" id="share-achievement-btn">${ICONS.share} Share</button>
         </div>
       </div>
-    </div>`;
+    </div>
+    <canvas class="celebration-overlay" id="achievement-confetti"></canvas>`;
+  layer._overflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  document.body.appendChild(layer);
+  const close = () => { state.showAchievement = false; state.achievementBook = null; render(); };
+  layer.querySelector('#close-achievement').addEventListener('click', close);
+  layer.addEventListener('click', e => { if (e.target === layer || e.target.classList.contains('ach-scroller')) close(); });
+  layer.querySelector('#replay-confetti-btn').addEventListener('click', achCelebrate);
+  layer.querySelector('#save-achievement-btn').addEventListener('click', saveAchievementImage);
+  layer.querySelector('#share-achievement-btn').addEventListener('click', shareAchievementImage);
+  layer.offsetWidth;            // paksa layout supaya transisi "pop" jalan
+  layer.classList.add('on');
+  setTimeout(achCelebrate, 150);
 }
 
 function renderPresetInlineEditor() {
@@ -4008,7 +4160,28 @@ function generateAchievementCanvas(book, days, callback) {
       ctx.fillStyle = '#3F3F46';
       ctx.fillText(book.author, cx, authorY);
 
-      const pillY = authorY + 88;
+      const rating = Number(book.rating) || 0;
+      if (rating > 0) {
+        // bintang emas + nilai, di tengah, tepat di bawah nama penulis
+        const label = `${rating.toFixed(1)}/10`, r = 19, gap = 12, ry = authorY + 58;
+        ctx.font = '700 34px Outfit, sans-serif';
+        const left = cx - (r * 2 + gap + ctx.measureText(label).width) / 2;
+        ctx.fillStyle = '#CA8A04';
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const rad = k % 2 === 0 ? r : r * 0.45, ang = -Math.PI / 2 + k * Math.PI / 5;
+          const px = left + r + Math.cos(ang) * rad, py = ry - 12 + Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#3F3F46';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, left + r * 2 + gap, ry);
+        ctx.textAlign = 'center';
+      }
+
+      const pillY = authorY + (rating > 0 ? 112 : 88);
       if (days != null) {
         const pillText = `${days} Day${days === 1 ? '' : 's'} of Reading`;
         ctx.font = '600 32px Outfit, sans-serif';
@@ -7247,7 +7420,6 @@ function attachHandlers() {
     state.settingsPage = null;
     render();
   });
-  const closeAchievementHandler = () => { state.showAchievement = false; state.achievementBook = null; render(); };
   const layoutBtn = document.getElementById('layout-wrapup-btn');
   if (layoutBtn) layoutBtn.addEventListener('click', () => { state.wrapupListStyle = state.wrapupListStyle === 1 ? 0 : 1; render(); });
   document.querySelectorAll('[data-wrapup-page]').forEach(btn => {
@@ -7274,15 +7446,6 @@ function attachHandlers() {
   if (saveQuoteShareBtn) saveQuoteShareBtn.addEventListener('click', saveQuoteShareImage);
   const shareQuoteShareBtn = document.getElementById('share-quoteshare-btn');
   if (shareQuoteShareBtn) shareQuoteShareBtn.addEventListener('click', shareQuoteShareImage);
-  const closeAchievementBtn = document.getElementById('close-achievement');
-  if (closeAchievementBtn) closeAchievementBtn.addEventListener('click', closeAchievementHandler);
-  if (state.showAchievement) launchConfetti('achievement-confetti');
-  const replayConfettiBtn = document.getElementById('replay-confetti-btn');
-  if (replayConfettiBtn) replayConfettiBtn.addEventListener('click', () => launchConfetti('achievement-confetti'));
-  const saveAchievementBtn = document.getElementById('save-achievement-btn');
-  if (saveAchievementBtn) saveAchievementBtn.addEventListener('click', saveAchievementImage);
-  const shareAchievementBtn = document.getElementById('share-achievement-btn');
-  if (shareAchievementBtn) shareAchievementBtn.addEventListener('click', shareAchievementImage);
 
 
   const presetEditInput = document.getElementById('f-preset-edit');
