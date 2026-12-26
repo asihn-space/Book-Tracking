@@ -753,7 +753,7 @@
   .lc-w { animation: ach-write 1s linear both; }
   #ach-layer .achievement-card > .lc-num { margin: 0 0 8px; text-align: center; font: 700 16px/17px 'Caveat', cursive; color: var(--accent-text); }
   #ach-layer .achievement-card > .lc-clip { position: absolute !important; z-index: 3; right: 14px; top: -18px; transform: rotate(18deg); overflow: visible; fill: none; stroke: #A1A1AA; stroke-width: 5; stroke-linecap: round; filter: drop-shadow(2px 3px 2px rgba(0,0,0,.35)); }
-  #ach-layer .achievement-card > .lc-stamp { position: absolute !important; z-index: 4; transform: rotate(-14deg); border: 5px double #C81E3A; border-radius: 8px; color: #C81E3A; background: var(--surface); padding: 2px 7px; font: 900 17px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; animation: lc-stamp .45s 3.2s cubic-bezier(.3,1.6,.5,1) both; }
+  #ach-layer .achievement-card > .lc-stamp { position: absolute !important; z-index: 10 !important; width: 104px; height: 104px; overflow: visible; pointer-events: none; background: none; transform: rotate(-14deg); animation: lc-stamp .45s 3.2s cubic-bezier(.3,1.6,.5,1) both; }
   @keyframes lc-stamp { from { transform: scale(3.5) rotate(-35deg); opacity: 0; } }
 
   /* ---- Reread / reading cycles ---- */
@@ -779,6 +779,8 @@
   /* Popup Reading History (Home): header seragam dengan popup pie, isi di kotak abu, tab dengan pudar tepi */
   .rt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
   .rt-head .timeline-title { margin: 0; padding-right: 0; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--accent-text); }
+  .rt-head-text { flex: 1; min-width: 0; }
+  .rt-book-title { margin: 2px 0 0; font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--text-soft); overflow-wrap: anywhere; }
   .rt-head .book-details-badge { position: static; flex: 0 0 auto; font-size: 12px; font-weight: 600; }
   .rt-head .book-details-badge svg { width: 12px; height: 12px; }
   .rt-gray { box-sizing: border-box; padding: 12px 14px; background: #F5F5F6; border: 1px solid var(--border); border-radius: 10px; }
@@ -2214,7 +2216,7 @@ function renderReadingTimeline(book, opts = {}) {
   return `
     <div class="reading-timeline-card${variant ? ' ' + variant : ''}" data-action="stop">
       ${showHead
-        ? `<div class="rt-head"><p class="timeline-title">READING HISTORY</p><button type="button" class="book-details-badge" data-action="open-book-details" data-id="${book.id}">${ICONS.book} Book Details</button></div>`
+        ? `<div class="rt-head"><div class="rt-head-text"><p class="timeline-title">READING HISTORY</p><p class="rt-book-title">${esc(book.title)}</p></div><button type="button" class="book-details-badge" data-action="open-book-details" data-id="${book.id}">${ICONS.book} Book Details</button></div>`
         : `<div class="rt-head"><p class="timeline-title">READING HISTORY</p></div>`}
       ${tabsHtml}
       ${body}
@@ -2709,8 +2711,10 @@ function achDrawDoodles() {
   document.getElementById('ach-doodles').innerHTML = `<svg class="ach-dd ach-scene" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${lines}</svg>`;
   document.getElementById('ach-congrats').innerHTML = `<span class="ach-wrap"><span class="ach-write">Congratulations!</span></span>`;
   const st = card.querySelector('.lc-stamp');
-  st.style.top = cover.offsetTop + cover.offsetHeight - 24 + 'px';
-  st.style.left = (W - st.offsetWidth) / 2 + 'px';
+  // pojok kanan bawah cover, sekitar 40% cap menimpa cover
+  const size = parseFloat(getComputedStyle(st).width);
+  st.style.top = cover.offsetTop + cover.offsetHeight - size * .7 + 'px';
+  st.style.left = cover.offsetLeft + cover.offsetWidth - size * .55 + 'px';
   card.querySelectorAll('.lc-w, .lc-stamp, .lc-clip path').forEach(e => { e.style.animation = 'none'; e.getBoundingClientRect(); e.style.animation = ''; });
 }
 
@@ -2756,9 +2760,9 @@ function syncAchievementLayer() {
             ${book.startDate ? `<p><span>Started</span><b class="lc-w" style="animation-delay:2.4s">${formatDate(book.startDate)}</b></p>` : ''}
             ${book.endDate ? `<p><span>Finished</span><b class="lc-w" style="animation-delay:2.7s">${formatDate(book.endDate)}</b></p>` : ''}
           </div>
-          <p class="lc-meta lc-w" style="animation-delay:3s">${[Number(book.rating) > 0 ? `★ ${Number(book.rating).toFixed(1)}/10` : '', days != null ? `${days} Day${days === 1 ? '' : 's'} of Reading` : ''].filter(Boolean).join(', ')}</p>
+          <p class="lc-meta lc-w" style="animation-delay:3s">${[Number(book.rating) > 0 ? `<span style="color:#EAB308">★ ${Number(book.rating).toFixed(1)}/10</span>` : '', days != null ? `${days} Day${days === 1 ? '' : 's'} of Reading` : ''].filter(Boolean).join(', ')}</p>
           <svg class="lc-clip" width="32" height="55" viewBox="0 0 64 110" aria-hidden="true"><path class="ach-d" pathLength="1" d="M22 34V78a9 9 0 0 0 18 0V20a16 16 0 0 0-32 0V80a23 23 0 0 0 46 0V34" style="--w:1.2s;--t:.9s"/></svg>
-          <div class="lc-stamp" aria-hidden="true">FINISHED</div>
+          <svg class="lc-stamp" viewBox="0 0 120 120" aria-hidden="true"><defs><mask id="lc-cut" maskUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="140"><rect x="-10" y="-10" width="140" height="140" fill="#fff"/><rect x="-4" y="46" width="128" height="28" fill="#000"/></mask><path id="lc-top" d="M20 60a40 40 0 0 1 80 0"/><path id="lc-bot" d="M13 60a47 47 0 0 0 94 0"/></defs><g fill="none" stroke="#C81E3A"><g mask="url(#lc-cut)"><circle cx="60" cy="60" r="56" stroke-width="3.5"/><circle cx="60" cy="60" r="51.5" stroke-width="1"/><circle cx="60" cy="60" r="36" stroke-width="1.5"/></g><path d="M3 47H117M3 73H117" stroke-width="2.5"/></g><g fill="#C81E3A" text-anchor="middle" style="font-family:Outfit, sans-serif;font-weight:800"><g font-size="9" letter-spacing="0.8"><text><textPath href="#lc-top" startOffset="50%">BOOK TRACKING</textPath></text><text><textPath href="#lc-bot" startOffset="50%">★ ★ ★</textPath></text></g><text x="60" y="68" textLength="102" lengthAdjust="spacingAndGlyphs" style="font:900 23px Impact, 'Arial Black', sans-serif">FINISHED</text></g></svg>
         </div>
       </div></div>
       <div class="achievement-actions">
@@ -4158,7 +4162,7 @@ function generateAchievementCanvas(book, days, callback) {
         }
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#3F3F46';
+        ctx.fillStyle = '#CA8A04';
         ctx.textAlign = 'left';
         ctx.fillText(label, left + r * 2 + gap, ry);
         ctx.textAlign = 'center';
