@@ -326,6 +326,23 @@
   @keyframes q-flap { to { transform: scaleX(0.55); } }
   @media (prefers-reduced-motion: reduce) { .q-balloon, .q-fly, .q-wings { animation: none; } }
   .mc-screen { --mc-deep: #4F6865; --mc-deep: color-mix(in srgb, var(--accent-dark) 70%, #000); position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #F8F6F3; color: #2c2c2a; font-family: Outfit, sans-serif; text-align: center; padding-top: env(safe-area-inset-top, 0px); user-select: none; -webkit-user-select: none; }
+  .crush-screen { position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--text); overflow-y: auto; }
+  .crush-page { max-width: 520px; min-height: 100%; margin: 0 auto; padding: 10px 18px calc(8px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; display: flex; flex-direction: column; }
+  .crush-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .crush-head h2 { margin: 0; font-family: var(--font-script); font-size: 26px; font-weight: 400; color: var(--text); }
+  .crush-note { margin: -4px 0 10px; text-align: center; font-size: 11px; line-height: 1.5; color: var(--text-soft); }
+  .crush-back, .crush-space { width: 44px; height: 44px; }
+  .crush-back { background: none; border: 0; padding: 0; color: var(--text-soft); cursor: pointer; margin-left: -10px; }
+  .crush-row { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--accent); }
+  .crush-heart { flex: 0 0 auto; width: 30px; height: 30px; padding: 5px; background: none; border: 0; color: var(--accent-text); cursor: pointer; }
+  .crush-heart svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .crush-heart .chk { display: none; stroke: #fff; }
+  .crush-row.got .crush-heart .hrt { fill: currentColor; }
+  .crush-row.got .crush-heart .chk { display: inline; }
+  .crush-row input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 8px 0; font: inherit; font-size: 15px; color: var(--text); }
+  .crush-row.got input { text-decoration: line-through; color: var(--text-soft); }
+  .crush-row.blank .crush-heart { opacity: .35; }
+  .crush-scene { display: block; width: 55%; max-width: 220px; margin: auto -6px 0 auto; padding-top: 16px; flex-shrink: 0; pointer-events: none; }
   .mc-screen, .mc-screen * { touch-action: pan-y; }
   .mc-screen > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; flex-shrink: 0; }
   .mc-head { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 14px 0; }
@@ -960,6 +977,7 @@ function calBookDotIcon() {
   </svg>`;
 }
 
+const CRUSH_KEY = 'reading-log-v2-crush';
 const ACCENT_KEY = 'reading-log-v2-accent';
 const ACCENT_PRESETS_KEY = 'reading-log-v2-accent-presets';
 const DEFAULT_ACCENT_PRESETS = ['#B9D9D5', '#857686', '#FFE6BB', '#F4A6B6', '#D0C5B1'];
@@ -1813,6 +1831,7 @@ function render() {
       <div class="header-top-row">
         <h1 class="title">Book Tracking<span class="header-name${state.activeTab === 'home' ? ' header-name-hidden" aria-hidden="true' : ''}">${esc(state.userName)}</span></h1>
         <div class="header-actions">
+          <button type="button" class="settings-btn" data-crush-open aria-label="Book Crush"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 13l-3-3a1.900 1.900 0 0 1 3-2.300 1.900 1.900 0 0 1 3 2.300z"/></svg></button>
           <button class="settings-btn" id="settings-btn" aria-label="Settings">${ICONS.gear}</button>
         </div>
       </div>
@@ -7341,7 +7360,7 @@ function exportCSV() {
   URL.revokeObjectURL(url);
 }
 function backupSettingKeys() {
-  return [NAME_KEY, ACCENT_KEY, ACCENT_PRESETS_KEY, TARGETS_KEY, YEAR_STAT_KEY];
+  return [NAME_KEY, ACCENT_KEY, ACCENT_PRESETS_KEY, TARGETS_KEY, YEAR_STAT_KEY, CRUSH_KEY];
 }
 function exportData() {
   const settings = {};
@@ -8236,6 +8255,158 @@ function clearDrafts(start, exact) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(false); });
 })();
 
+// ---------- Book Crush: wishlist notes ----------
+const CRUSH_SCENE = '<svg class="crush-scene" viewBox="-8 -24 340 294" aria-hidden="true"></svg>';
+function crushAnimate(S) {
+const H='M0 15C-8 9-17 2-17-6C-17-11-13-15-8-15C-4.5-15-1.5-13 0-10C1.5-13 4.5-15 8-15C13-15 17-11 17-6C17 2 8 9 0 15Z';
+const L='stroke-linecap="round" fill="none"';
+const B=[['#B9D9D5',142,48,2.3,[166,206],[68,252],-90],['#FAC775',266,56,3.2,[228,206],[288,252],90],['#C99A7B',204,40,4.1,[130,198],[34,252],-90]];
+S.innerHTML=`<g id="bc-dr" style="fill:var(--accent)" opacity=".28"><ellipse cx="162" cy="78" rx="135" ry="55"/><circle cx="297" cy="78" r="27"/><circle cx="284" cy="102" r="27"/><circle cx="246" cy="121" r="27"/><circle cx="192" cy="132" r="27"/><circle cx="132" cy="132" r="27"/><circle cx="78" cy="121" r="27"/><circle cx="40" cy="102" r="27"/><circle cx="27" cy="78" r="27"/><circle cx="40" cy="54" r="27"/><circle cx="78" cy="35" r="27"/><circle cx="132" cy="24" r="27"/><circle cx="192" cy="24" r="27"/><circle cx="246" cy="35" r="27"/><circle cx="284" cy="54" r="27"/><circle cx="112" cy="156" r="10"/><circle cx="118" cy="178" r="6"/></g>
+<ellipse cx="180" cy="262" rx="100" ry="6" fill="#000" opacity=".08"/>
+<g id="bc-cat"><path id="bc-tail" ${L} stroke="#E89A4C" stroke-width="13"/>
+<g id="bc-body"><ellipse cx="190" cy="236" rx="62" ry="27" fill="#F2AE62"/><path d="M180 212q6 10 0 18M199 211q7 11 1 20M218 216q6 9 1 17" ${L} stroke="#D9833A" stroke-width="5"/></g>
+<g id="bc-head"><g id="bc-ears" fill="#F2AE62"><path d="M105 224L104 193L130 208Z"/><path d="M155 224L156 193L130 208Z"/><path d="M110 212L109 201L119 208ZM150 212L151 201L141 208Z" fill="#F6A5BC"/></g>
+<ellipse cx="130" cy="230" rx="32" ry="27" fill="#F2AE62"/><path d="M122 205l2 10M130 204v12M138 205l-2 10" ${L} stroke="#D9833A" stroke-width="3.5"/>
+<ellipse cx="130" cy="242" rx="15" ry="10" fill="#FFF1DF"/><path d="M127 237h6l-3 3.5Z" fill="#E9748F"/>
+<path id="bc-shut" d="M113 229q6 6 12 0M135 229q6 6 12 0M124 244q3 3 6 0q3 3 6 0" ${L} stroke="#3a2e2e" stroke-width="2"/>
+<g id="bc-open" fill="#3a2e2e"><circle cx="119" cy="228" r="5.5"/><circle cx="141" cy="228" r="5.5"/><ellipse id="bc-mouth" cx="130" cy="246" rx="3" ry="4"/><g fill="#fff"><circle cx="117" cy="226" r="1.8"/><circle cx="139" cy="226" r="1.8"/></g></g>
+<path d="M104 236l-13-2M104 242l-12 3M156 236l13-2M156 242l12 3" ${L} stroke="#C98A55"/></g>
+<g fill="#FFF1DF"><ellipse cx="148" cy="257" rx="11" ry="6"/><ellipse cx="170" cy="259" rx="11" ry="6"/></g></g>
+<g id="bc-z" fill="#809693" font-weight="700"><text>z</text><text>z</text><text>z</text></g>
+<g id="bc-m"><g id="bc-wing" fill="#FFD3E0" stroke="#D7B5CE"><path d="M-6 0C-18-30-46-16-32-2C-42 10-20 18-6 6ZM6 0C18-30 46-16 32-2C42 10 20 18 6 6Z"/></g>
+<path d="M-6 18q-20 10-22-6" ${L} stroke="#D8BFC0" stroke-width="2.5"/>
+<g fill="#C9C5C9"><ellipse cy="14" rx="13" ry="14"/><circle cx="-12" cy="-18" r="10"/><circle cx="12" cy="-18" r="10"/><ellipse cy="-6" rx="17" ry="14"/><ellipse cx="-7" cy="27" rx="7" ry="3.5"/><ellipse cx="8" cy="27" rx="7" ry="3.5"/></g><ellipse cx="1" cy="17" rx="8" ry="10" fill="#FFF8F0"/><g fill="#EFD8D6"><circle cx="-12" cy="-18" r="6"/><circle cx="12" cy="-18" r="6"/></g>
+<path d="M-7-7h.1M8-7h.1" stroke="#3a2e2e" stroke-width="4" stroke-linecap="round"/><circle cx="1" cy="-2" r="2" fill="#D99A9E"/>
+<g id="bc-bow"><path d="M20-10Q38 8 20 26" ${L} stroke="#B9825F" stroke-width="3"/><path id="bc-str" fill="none" stroke="#9aa5a3"/></g></g>
+`+B.map((b,i)=>`<g id="bc-bl${i}"><path d="M0 18q6 10 0 20" ${L} stroke="#9aa5a3"/><path d="${H}" fill="#F08CA8"/><ellipse cx="-9" cy="-7" rx="3" ry="5" fill="#fff" opacity=".6" transform="rotate(35 -9 -7)"/></g>
+<g id="bc-bk${i}"><rect x="-13" y="-17" width="26" height="34" rx="3" fill="${b[0]}"/><path d="M-8-17v34M-3-7h11M-1-1h7" stroke="#fff" stroke-width="1.5"/></g><path id="bc-pp${i}" d="M0-22v-9M0 22v9M-22 0h-9M22 0h9M-16-16l-6-6M16 16l6 6M16-16l6-6M-16 16l-6 6" ${L} stroke="#F08CA8" stroke-width="2.5"/>
+<g id="bc-ar${i}"><path d="M-24 0H0M-24 0l-5-4M-24 0l-5 4" ${L} stroke="#9aa5a3" stroke-width="2"/><path d="${H}" transform="rotate(-90) scale(.3)" fill="#F08CA8"/></g>`).join('')+
+`<g id="bc-bang" stroke="#F08CA8" stroke-width="4" ${L}><path d="M88 184v14M88 206v.1M172 184l-3 14M167 206v.1"/></g>`;
+const $=i=>S.querySelector('#bc-'+i),c=(v)=>Math.min(1,Math.max(0,v)),k=(t,a,d)=>c((t-a)/d),io=x=>x*x*(3-2*x),mix=(a,b,x)=>a+(b-a)*x;
+const back=x=>1+2.7*(x-1)**3+1.7*(x-1)**2;
+const T=(id,x,y,r=0,sx=1,sy=sx)=>$(id).setAttribute('transform',`translate(${x} ${y}) rotate(${r}) scale(${sx} ${sy})`);
+const O=(id,v)=>$(id).setAttribute('opacity',v);
+function draw(t){
+ const wake=t>5.3&&t<8.2, a=k(t,.2,.8), gone=k(t,5.3,.4), dr=back(a)*(1-gone);
+ $('dr').setAttribute('transform',`translate(150 150) scale(${Math.max(0,Math.min(dr,1.08))}) translate(-150 -150)`);
+ // tikus melayang, lalu membidik tiap balon
+ const fly=io(k(t,.8,1)),out=io(k(t,4.6,1)),mx=mix(-50,46,fly)-out*110,my=92+Math.sin(t*3)*5-out*40;
+ T('m',mx,my,Math.sin(t*2)*4);
+ T('wing',0,0,0,.75+.25*Math.cos(t*18),1);
+ let aim=0,pull=0;
+ B.forEach((b,i)=>{const [_,bx,by,shot,hit,end,er]=b,hitT=shot+.3;
+  const ang=Math.atan2(by-my-8,bx-mx-24)*180/Math.PI;
+  if(t>shot-.7&&t<hitT){aim=ang*io(k(t,shot-.7,.35));pull=t<shot?io(k(t,shot-.5,.45)):0}
+  const bob=Math.sin(t*2+i*2)*5,app=back(k(t,.7+i*.2,.6)),pop=t>=hitT;
+  T('bl'+i,bx,by+bob,Math.sin(t*1.7+i)*7,pop?0:app);
+  const f=k(t,shot,.3);T('ar'+i,mix(mx+24,bx,f),mix(my+8,by,f),ang);O('ar'+i,t>=shot&&!pop?1:0);
+  T('pp'+i,bx,by,0,.4+k(t,hitT,.3));O('pp'+i,pop?1-k(t,hitT,.35):0);
+  let x=bx,y=by+bob+50,r=Math.sin(t*1.7+i)*7,s=app;
+  if(pop){const fall=k(t,hitT,.65),u=k(t,hitT+.65,.6);
+   x=mix(bx,hit[0],fall);y=mix(by+50,hit[1],fall*fall);r=fall*er*.3;
+   if(u){x=mix(hit[0],end[0],u);y=mix(hit[1],end[1],u*u)-Math.sin(u*Math.PI)*30;r=mix(er*.3,er,u)}}
+  T('bk'+i,x,y,r,s);O('bk'+i,1-k(t,8.4,.5));
+ });
+ T('bow',20,8,aim,1);$('bow').setAttribute('transform',`rotate(${aim} 0 8)`);
+ $('str').setAttribute('d',`M20-10L${20-pull*12} 8L20 26`);
+ // kucing: napas, benjol, kaget
+ let sq=0;B.forEach(b=>{const d=t-(b[3]+.95);if(d>0)sq+=Math.exp(-d*6)*Math.sin(d*18)*.14});
+ const br=wake?0:Math.sin(t*Math.PI*.8)*.035, jump=Math.sin(k(t,5.35,.5)*Math.PI)*16;
+ $('cat').setAttribute('transform',`translate(170 ${262-jump}) scale(${1+sq*.6} ${1-sq}) translate(-170 -262)`);
+ $('body').setAttribute('transform',`translate(190 262) scale(${1-br*.4} ${1+br}) translate(-190 -262)`);
+ const up=back(k(t,5.3,.4))*(1-io(k(t,7.8,.8)));
+ $('head').setAttribute('transform',`translate(0 ${-12*up+br*30}) rotate(${(1-up)*-5+Math.sin(k(t,6,1.2)*Math.PI*4)*7} 130 245)`);
+ const tw=Math.sin(t*(wake?11:Math.PI*.8))*(wake?9:5);
+ $('tail').setAttribute('d',`M245 240C278 ${238-up*20} 274 ${262-up*65} ${232+up*40+tw} ${260-up*78}`);
+ $('shut').style.display=wake?'none':'';$('open').style.display=wake?'':'none';
+ $('open').style.transform=(t>6.4&&t<6.55)||(t>7.6)?'scaleY(.15)':'';$('open').style.transformOrigin='130px 228px';
+ O('bang',wake&&t<6.9?1:0);
+ [...$('z').children].forEach((z,i)=>{const p=(t*.5+i/3)%1;z.setAttribute('x',160+p*26+Math.sin(p*6)*4);z.setAttribute('y',200-p*48);z.setAttribute('font-size',9+p*11);z.setAttribute('opacity',wake?0:Math.sin(p*Math.PI))});
+}
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(still){draw(3);return;}
+let t=0,last;
+(function f(n){if(!S.isConnected)return;if(last)t=(t+Math.min(.05,(n-last)/1000))%10;last=n;draw(t);requestAnimationFrame(f)})();
+}
+
+(function () {
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="hrt" d="M12 20s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.1 12 20 12 20z"/><path class="chk" d="M9 12.5l2 2 4-4"/></svg>';
+  function load() {
+    try { const v = JSON.parse(localStorage.getItem(CRUSH_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  let root = null, list = null, overflow = '';
+  function save() {
+    const items = [...list.children].map(r => ({ t: r.querySelector('input').value.trim(), got: r.classList.contains('got') })).filter(x => x.t);
+    try { localStorage.setItem(CRUSH_KEY, JSON.stringify(items)); } catch (e) { alert('Could not save. Storage is full.'); }
+  }
+  function mark() {
+    [...list.children].forEach((r, i, all) => {
+      const empty = !r.querySelector('input').value.trim();
+      r.classList.toggle('blank', empty);
+      if (empty) r.classList.remove('got');
+      r.querySelector('input').placeholder = i === all.length - 1 ? 'who caught your eye?' : '';
+    });
+  }
+  function row(item) {
+    const r = document.createElement('div');
+    r.className = 'crush-row' + (item.got ? ' got' : '');
+    r.innerHTML = '<button type="button" class="crush-heart" aria-label="Got it">' + HEART + '</button><input type="text" enterkeyhint="enter" autocomplete="off" aria-label="Book">';
+    const input = r.querySelector('input');
+    input.value = item.t || '';
+    r.querySelector('button').onclick = () => {
+      if (!input.value.trim()) return;
+      r.classList.toggle('got');
+      save();
+    };
+    input.oninput = () => {
+      if (input.value && r === list.lastElementChild) list.appendChild(row({}));
+      mark(); save();
+    };
+    input.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        let next = r.nextElementSibling;
+        if (!next || next.querySelector('input').value) { next = row({}); r.after(next); mark(); }
+        next.querySelector('input').focus();
+      } else if (e.key === 'Backspace' && !input.value && r.previousElementSibling) {
+        e.preventDefault();
+        r.previousElementSibling.querySelector('input').focus();
+      }
+    };
+    input.onblur = () => setTimeout(() => {
+      if (r.isConnected && !input.value.trim() && r !== list.lastElementChild && document.activeElement !== input) { r.remove(); mark(); save(); }
+    }, 150);
+    return r;
+  }
+  function close(fromHistory) {
+    if (!root) return;
+    save();
+    root.remove(); root = null;
+    document.body.style.overflow = overflow;
+    if (fromHistory !== true) history.back();
+  }
+  function open() {
+    if (root) return;
+    root = document.createElement('div');
+    root.className = 'crush-screen';
+    root.innerHTML = '<div class="crush-page"><div class="crush-head"><button type="button" class="crush-back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2>My Book Crush</h2><span class="crush-space"></span></div><p class="crush-note">Keep track of the books that caught your eye.</p><div class="crush-list"></div>' + CRUSH_SCENE + '</div>';
+    list = root.querySelector('.crush-list');
+    load().forEach(item => list.appendChild(row(item)));
+    list.appendChild(row({}));
+    mark();
+    root.querySelector('.crush-back').onclick = () => close(false);
+    document.body.appendChild(root);
+    crushAnimate(root.querySelector('.crush-scene'));
+    overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    history.pushState({ crush: true }, '');
+  }
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-crush-open]')) open(); });
+  window.addEventListener('popstate', () => close(true));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(false); });
+})();
+
 // ---------- Cloud sync (Firebase). localStorage stays the main copy; the last edit wins per book. ----------
 const Sync = (function () {
   const CONFIG = {
@@ -8302,7 +8473,7 @@ const Sync = (function () {
   }
   function busy() {
     const a = document.activeElement;
-    return state.showForm || !!document.querySelector('.writer') || !!(a && a.matches && a.matches('input, textarea'));
+    return state.showForm || !!document.querySelector('.writer, .crush-screen') || !!(a && a.matches && a.matches('input, textarea'));
   }
   function refresh() {
     if (busy()) return;
