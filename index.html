@@ -1635,7 +1635,8 @@ function rankBy(books, keyFn) {
   return [...map.entries()].sort((a, b) => b[1] - a[1]);
 }
 // Top Author = penulis dengan rata-rata rating tertinggi (bukan paling banyak dibaca).
-// items: [{ authors: [..], rating }]. Semua penulis eligible, termasuk yang bukunya cuma satu.
+// items: [{ authors: [..], rating }]. Diutamakan penulis dengan minimal 2 buku yang punya rating;
+// kalau tidak ada, baru penulis dengan satu buku.
 // Kalau seri (rata-rata sama), yang bukunya lebih banyak menang; kalau masih seri, diacak.
 function pickTopAuthorByRating(items) {
   const map = new Map();
@@ -1652,7 +1653,8 @@ function pickTopAuthorByRating(items) {
       e.n++; e.sum += r;
     });
   });
-  let list = [...map.values()].map(e => ({ a: e.a, n: e.n, avg: e.sum / e.n }));
+  const all = [...map.values()], multi = all.filter(e => e.n >= 2);
+  let list = (multi.length ? multi : all).map(e => ({ a: e.a, n: e.n, avg: e.sum / e.n }));
   if (!list.length) return null;
   const key = e => Math.round(e.avg * 100);
   const bestAvg = Math.max(...list.map(key));
@@ -2094,23 +2096,24 @@ async function generateCarouselShareCanvas(root, items, i) {
   const dateY = (pages ? pagesY : authorY) + 28;
   const infoBottom = dateY + 12;
 
-  // Fit: shrink the font first, then the fan, and only then make the image taller
+  // Fit: the image is always 9:16 (IG story). Shrink the font, then the fan, then the font again.
+  const H = 640;
   let size, lh, gap, lines, textH, fanScale;
-  const fits = () => infoBottom + 24 + textH + 41 + 180 * fanScale + 8 <= 640;
+  const fits = () => infoBottom + 24 + textH + 41 + 180 * fanScale + 8 <= H;
   const measure = s => {
-    size = s; lh = s * (s >= 12.5 ? 1.75 : 1.6); gap = s >= 12.5 ? 10 : 8;
+    size = s; lh = s * (s >= 12.5 ? 1.75 : s >= 10 ? 1.6 : 1.45); gap = s >= 12.5 ? 10 : s * 0.6;
     ctx.font = serif(s);
     lines = getWrappedLinesNL(ctx, it.review.trim(), 274);
     textH = lines.length * lh + quoteExtraTotal(lines, gap);
   };
-  for (const f of [0.86, 0.7]) {
+  for (const f of [0.86, 0.72, 0.6]) {
     fanScale = f;
-    for (let s = 13.5; s >= 11; s -= 0.5) { measure(s); if (fits()) break; }
+    for (let s = 13.5; s >= 10; s -= 0.5) { measure(s); if (fits()) break; }
     if (fits()) break;
   }
+  for (let s = 9.5; s >= 4 && !fits(); s -= 0.5) measure(s);
   const boxH = textH + 41;
   const fanH = 180 * fanScale;
-  const H = Math.max(640, Math.ceil(infoBottom + 24 + boxH + fanH + 8));
 
   canvas.width = W * SCALE; canvas.height = H * SCALE;
   ctx.scale(SCALE, SCALE);
