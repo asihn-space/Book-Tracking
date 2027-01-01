@@ -2114,6 +2114,7 @@ async function generateCarouselShareCanvas(root, items, i) {
   };
 
   header(false);
+  let k = 1; // header + "What Stayed" label scale, follows the amount of text
   let fanScale = 0.86, fanH = 180 * fanScale, textW = 274;
   let fits = false;
   for (let s = 13.5; s >= 11 && !fits; s -= 0.5) {
@@ -2123,14 +2124,20 @@ async function generateCarouselShareCanvas(root, items, i) {
   if (!fits) {
     header(true);
     fanScale = 0.8; fanH = 96; textW = 304;
-    const room = H - fanH - 6 - (infoBottom + 20) - 34;
+    let room, lo, hi;
+    const search = () => {
+    room = H - fanH - 6 - (infoBottom * k + 20) - 34;
     // biggest font that fits with tight line spacing...
-    let lo = 4, hi = 13;
-    for (let k = 0; k < 14; k++) {
+    lo = 4; hi = 13;
+    for (let n = 0; n < 14; n++) {
       const mid = (lo + hi) / 2;
       measure(mid, 1.4, mid * 0.55, textW);
       if (textH <= room) lo = mid; else hi = mid;
     }
+    };
+    // the longer the review, the smaller the title, dates and label (which also frees room for the text)
+    k = 0.8; search();
+    k = Math.min(1, Math.max(0.72, lo / 9.5)); search();
     // ...then give any leftover height back to the line spacing
     let ratio = 1.4;
     while (ratio < 1.7) {
@@ -2156,6 +2163,8 @@ async function generateCarouselShareCanvas(root, items, i) {
   };
 
   // Header "My [carousel] Carousel"
+  ctx.save();
+  ctx.translate(W * (1 - k) / 2, 0); ctx.scale(k, k);
   const iw = C ? 48 : 72, headY = C ? 27 : 44, headFont = `${C ? 26 : 34}px Sacramento, cursive`;
   // centre "My + carousel + Carousel" as one group (the words have very different widths)
   ctx.font = headFont;
@@ -2205,16 +2214,19 @@ async function generateCarouselShareCanvas(root, items, i) {
     [[left, W / 2 - mw / 2 - 8], [W / 2 + mw / 2 + 8, right]].forEach(([a, b]) => { if (b > a) ctx.fillRect(a, dateY, b - a, 1); });
   }
 
+  ctx.restore();
+
   // What Stayed box, centred in the space that is left
-  const minTop = infoBottom + (C ? 20 : 24);
+  const minTop = infoBottom * k + (C ? 20 : 24);
   const boxY = minTop + Math.max(0, (H - fanH - (C ? 6 : 8) - minTop - boxH) / 2);
   const boxX = C ? 12 : 20, textX = (W - textW) / 2;
   ctx.beginPath(); ctx.roundRect(boxX, boxY, W - boxX * 2, boxH, 18);
   ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = accent; ctx.lineWidth = 1; ctx.stroke();
-  ctx.font = '500 13px Outfit, sans-serif';
-  const hw = ctx.measureText('What Stayed').width + 32;
-  pill(W / 2 - hw / 2, boxY - 12, hw, 23, accent);
-  line('What Stayed', W / 2, boxY, '500 13px Outfit, sans-serif', contrast);
+  const labelFont = `500 ${13 * k}px Outfit, sans-serif`;
+  ctx.font = labelFont;
+  const hw = ctx.measureText('What Stayed').width + 32 * k;
+  pill(W / 2 - hw / 2, boxY - 11.5 * k, hw, 23 * k, accent);
+  line('What Stayed', W / 2, boxY + 0.5, labelFont, contrast);
   ctx.font = serif(size); ctx.fillStyle = '#2c2c2a'; ctx.textAlign = 'left';
   lines.forEach((l, k) => {
     const y = boxY + padTop + k * lh + lh / 2 + quoteExtraBefore(lines, k, gap);
