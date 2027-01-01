@@ -361,6 +361,10 @@
   @media (prefers-reduced-motion: reduce) { .mcg-b, .mcg-t { animation: none; } }
   .mc-head h2 { margin: 0; font-family: var(--font-script); font-size: 34px; font-weight: 400; }
   .mc-x { width: 44px; height: 44px; background: none; border: 0; color: inherit; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .mc-head .mc-share { position: absolute; right: 4px; top: 10px; bottom: 0; margin: auto 0; width: 34px; height: 34px; border: 0; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; background: var(--accent); color: var(--accent-contrast); }
+  .mc-head .mc-share[hidden] { display: none; }
+  .mc-share svg { width: 18px; height: 18px; }
+  @media (max-width: 380px) { .mc-head .mcg { width: 60px; height: 50px; } }
   .mc-info { padding: 22px 24px 0; }
   .mc-title { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.2; }
   .mc-yr { position: relative; display: inline-block; width: 0; height: 0; vertical-align: baseline; }
@@ -1949,14 +1953,18 @@ function openCarousel() {
   const root = document.createElement('div');
   root.className = 'mc-screen';
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'My Carousel');
-  root.innerHTML = `<div class="mc-head"><button type="button" class="mc-x" aria-label="Back"><svg width="32" height="32" viewBox="6 4 44 44" aria-hidden="true"><rect x="13" y="9" width="24" height="34" rx="5" transform="rotate(-12 25 26)" style="fill:var(--accent-dark)"/><rect x="19" y="8" width="25" height="35" rx="5" transform="rotate(7 31 26)" stroke="#fff" stroke-width="2" style="fill:var(--accent)"/><path d="M34 19l-7 7 7 7" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent-contrast)"/></svg></button><h2 aria-label="My Carousel"><span>My</span><svg class="mcg" width="72" height="60" viewBox="0 0 240 200" aria-hidden="true"><defs><g id="mcg-face"><circle cx="-8" cy="-2" r="2.8" fill="#3a2e2e"/><circle cx="8" cy="-2" r="2.8" fill="#3a2e2e"/><circle cx="-7" cy="-3" r="1" fill="#fff"/><circle cx="9" cy="-3" r="1" fill="#fff"/><ellipse cx="-13" cy="5" rx="4.5" ry="3" fill="#F6A5BC"/><ellipse cx="13" cy="5" rx="4.5" ry="3" fill="#F6A5BC"/><path d="M-4 3q2 3 4 0q2 3 4 0" fill="none" stroke="#3a2e2e" stroke-width="1.4" stroke-linecap="round"/><path d="M0 19Q-8 13-17 17v12q9-3 17 2q8-5 17-2V17q-9-4-17 2z" fill="#fff" stroke="#738784" stroke-width="2" stroke-linejoin="round"/><circle cx="-17" cy="23" r="4.5"/><circle cx="17" cy="23" r="4.5"/></g></defs><path class="mcg-a" d="M120 14L18 66h204z"/><path fill="#fff" d="M120 14L69 66h34zM120 14l17 52h34z"/><path class="mcg-l" d="M18 66q12.75 18 25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0z"/><circle cx="120" cy="12" r="7" fill="#FAC775"/><path d="M56 70v100M120 70v100M184 70v100" stroke="#E5C589" stroke-width="4"/><g transform="translate(56 122)"><g class="mcg-b" fill="#fff" stroke="#e4b9c6" stroke-width="1.5"><ellipse cx="-9" cy="-30" rx="6" ry="17"/><ellipse cx="9" cy="-30" rx="6" ry="17"/><ellipse rx="25" ry="23"/><use href="#mcg-face" stroke="none"/></g></g><g transform="translate(120 128)"><g class="mcg-b" style="animation-delay:-.6s" fill="#FBD08A"><path d="M-23-8l2-24 17 12zM23-8l-2-24-17 12z"/><ellipse rx="26" ry="23"/><use href="#mcg-face"/></g></g><g transform="translate(184 122)"><g class="mcg-b" style="animation-delay:-1.2s" fill="#C99A7B"><circle cx="-18" cy="-18" r="9"/><circle cx="18" cy="-18" r="9"/><ellipse rx="25" ry="23"/><use href="#mcg-face"/></g></g><rect class="mcg-a" x="20" y="168" width="200" height="13" rx="6"/><rect class="mcg-d" x="36" y="181" width="168" height="9" rx="4"/><g fill="#EAB308"><path class="mcg-t" d="M22 24l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path class="mcg-t" style="animation-delay:-.7s" d="M212 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g></svg><span>Carousel</span></h2></div>`
+  root.innerHTML = `<div class="mc-head"><button type="button" class="mc-x" aria-label="Back"><svg width="32" height="32" viewBox="6 4 44 44" aria-hidden="true"><rect x="13" y="9" width="24" height="34" rx="5" transform="rotate(-12 25 26)" style="fill:var(--accent-dark)"/><rect x="19" y="8" width="25" height="35" rx="5" transform="rotate(7 31 26)" stroke="#fff" stroke-width="2" style="fill:var(--accent)"/><path d="M34 19l-7 7 7 7" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent-contrast)"/></svg></button><h2 aria-label="My Carousel"><span>My</span><svg class="mcg" width="72" height="60" viewBox="0 0 240 200" aria-hidden="true"><defs><g id="mcg-face"><circle cx="-8" cy="-2" r="2.8" fill="#3a2e2e"/><circle cx="8" cy="-2" r="2.8" fill="#3a2e2e"/><circle cx="-7" cy="-3" r="1" fill="#fff"/><circle cx="9" cy="-3" r="1" fill="#fff"/><ellipse cx="-13" cy="5" rx="4.5" ry="3" fill="#F6A5BC"/><ellipse cx="13" cy="5" rx="4.5" ry="3" fill="#F6A5BC"/><path d="M-4 3q2 3 4 0q2 3 4 0" fill="none" stroke="#3a2e2e" stroke-width="1.4" stroke-linecap="round"/><path d="M0 19Q-8 13-17 17v12q9-3 17 2q8-5 17-2V17q-9-4-17 2z" fill="#fff" stroke="#738784" stroke-width="2" stroke-linejoin="round"/><circle cx="-17" cy="23" r="4.5"/><circle cx="17" cy="23" r="4.5"/></g></defs><path class="mcg-a" d="M120 14L18 66h204z"/><path fill="#fff" d="M120 14L69 66h34zM120 14l17 52h34z"/><path class="mcg-l" d="M18 66q12.75 18 25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0t25.5 0z"/><circle cx="120" cy="12" r="7" fill="#FAC775"/><path d="M56 70v100M120 70v100M184 70v100" stroke="#E5C589" stroke-width="4"/><g transform="translate(56 122)"><g class="mcg-b" fill="#fff" stroke="#e4b9c6" stroke-width="1.5"><ellipse cx="-9" cy="-30" rx="6" ry="17"/><ellipse cx="9" cy="-30" rx="6" ry="17"/><ellipse rx="25" ry="23"/><use href="#mcg-face" stroke="none"/></g></g><g transform="translate(120 128)"><g class="mcg-b" style="animation-delay:-.6s" fill="#FBD08A"><path d="M-23-8l2-24 17 12zM23-8l-2-24-17 12z"/><ellipse rx="26" ry="23"/><use href="#mcg-face"/></g></g><g transform="translate(184 122)"><g class="mcg-b" style="animation-delay:-1.2s" fill="#C99A7B"><circle cx="-18" cy="-18" r="9"/><circle cx="18" cy="-18" r="9"/><ellipse rx="25" ry="23"/><use href="#mcg-face"/></g></g><rect class="mcg-a" x="20" y="168" width="200" height="13" rx="6"/><rect class="mcg-d" x="36" y="181" width="168" height="9" rx="4"/><g fill="#EAB308"><path class="mcg-t" d="M22 24l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path class="mcg-t" style="animation-delay:-.7s" d="M212 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g></svg><span>Carousel</span></h2><button type="button" class="mc-share" aria-label="Share What Stayed" hidden>${ICONS.share}</button></div>`
     + (N ? `<div class="mc-info"></div><div class="mc-sheet"></div><div class="mc-stage" tabindex="0">${items.map(it => `<div class="mc-card">${renderCoverPlaceholder(it.b.title)}${it.b.coverUrl ? `<img class="cover-img-layer" draggable="false" src="${esc(it.b.coverUrl)}" alt="" onerror="this.style.display='none'" />` : ''}${ribbon(it.rating)}</div>`).join('')}</div>` : '<p class="mc-empty">No finished books yet.</p>');
   document.body.appendChild(root);
   const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
   let i = leftSide.length; // mulai dari #1 (tengah)
   const mod = n => ((n % N) + N) % N;
   const close = () => { root.remove(); document.body.style.overflow = overflow; document.removeEventListener('keydown', key); };
+  const shareBtn = root.querySelector('.mc-share');
+  let preview = null;
+  const closePreview = () => { if (preview) { preview.remove(); preview = null; } };
   const key = e => {
+    if (preview) { if (e.key === 'Escape') closePreview(); return; }
     if (e.key === 'Escape') close();
     if (N && e.key === 'ArrowRight') go(i + 1);
     if (N && e.key === 'ArrowLeft') go(i - 1);
@@ -1984,7 +1992,16 @@ function openCarousel() {
       + (it.quotes.length ? `<div class="mc-section mc-quotes"><h3>Quotes</h3>${it.quotes.map(q => `<div class="mc-note">${escParas(q, '\u201C', '\u201D')}</div>`).join('')}</div>` : '')
       + (it.review || it.quotes.length ? '' : '<p class="mc-none">No notes for this book yet.</p>')
       + `<p class="mc-count">Rank ${it.rank} of ${N}</p>`;
+    shareBtn.hidden = !it.review;
   }
+  shareBtn.onclick = async () => {
+    if (preview || shareBtn.disabled) return;
+    shareBtn.disabled = true;
+    try {
+      const canvas = await generateCarouselShareCanvas(root, items, i);
+      if (root.isConnected) preview = openCarouselShare(canvas, items[i].b.title, closePreview);
+    } finally { shareBtn.disabled = false; }
+  };
   function draw() {
     cards.forEach((c, k) => {
       let d = mod(k - i); if (d >= N / 2) d -= N; // buku yang tepat di seberang (N genap) ikut ke kiri, sesuai pola #2 kiri, #3 kanan, ...
@@ -2022,6 +2039,206 @@ function openCarousel() {
     if (card >= 0 && e.target.closest('.mc-card')) go(card);
   }, true);
   text(); draw();
+}
+
+// ---------- My Carousel: share the What Stayed screen as one image ----------
+async function generateCarouselShareCanvas(root, items, i) {
+  const it = items[i], N = items.length;
+  const css = getComputedStyle(document.documentElement);
+  const accent = css.getPropertyValue('--accent').trim() || '#B9D9D5';
+  const contrast = css.getPropertyValue('--accent-contrast').trim() || '#18181B';
+  const deep = getComputedStyle(root.querySelector('.mc-author')).color;
+  const serif = s => `400 ${s}px "STIX Two Text", serif`;
+  try {
+    await Promise.all([
+      document.fonts.load('34px Sacramento'),
+      document.fonts.load('700 24px "Plus Jakarta Sans"', it.b.title),
+      document.fonts.load('500 13px Outfit'),
+      document.fonts.load(serif(13), it.review)
+    ]);
+  } catch (e) { /* fallback font */ }
+
+  // Carousel icon: copy the on-screen SVG with its class colors written inline
+  const live = root.querySelector('.mcg'), clone = live.cloneNode(true);
+  const liveEls = live.querySelectorAll('[class]');
+  clone.querySelectorAll('[class]').forEach((el, k) => {
+    const c = getComputedStyle(liveEls[k]);
+    ['fill', 'stroke', 'opacity'].forEach(p => { el.style[p] = c[p]; });
+    el.style.animation = 'none';
+  });
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('width', 216); clone.setAttribute('height', 180);
+  const xml = new XMLSerializer().serializeToString(clone)
+    .replace(/var\((--[\w-]+)\)/g, (m, v) => getComputedStyle(live).getPropertyValue(v).trim() || accent);
+  const icon = await wrapupLoadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml));
+
+  // Fan: same neighbours as on screen (up to two each side)
+  const fan = items.map((item, k) => {
+    let d = ((k - i) % N + N) % N; if (d >= N / 2) d -= N;
+    return { item, d };
+  }).filter(f => Math.abs(f.d) <= 2).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+  const covers = await Promise.all(fan.map(f => wrapupLoadImage(f.item.b.coverUrl)));
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const W = 360, SCALE = 3;
+  ctx.textBaseline = 'middle';
+
+  ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
+  const titleLines = getWrappedLines(ctx, it.b.title, 270);
+  const pages = Number(it.last.totalPages) || Number(it.b.totalPages) || 0;
+  const { startDate, endDate } = it.last;
+  const titleTop = 82;
+  const authorY = titleTop + titleLines.length * 29 + 13;
+  const pagesY = authorY + 20;
+  const dateY = (pages ? pagesY : authorY) + 28;
+  const infoBottom = dateY + 12;
+
+  // Fit: shrink the font first, then the fan, and only then make the image taller
+  let size, lh, gap, lines, textH, fanScale;
+  const fits = () => infoBottom + 24 + textH + 41 + 180 * fanScale + 8 <= 640;
+  const measure = s => {
+    size = s; lh = s * (s >= 12.5 ? 1.75 : 1.6); gap = s >= 12.5 ? 10 : 8;
+    ctx.font = serif(s);
+    lines = getWrappedLinesNL(ctx, it.review.trim(), 274);
+    textH = lines.length * lh + quoteExtraTotal(lines, gap);
+  };
+  for (const f of [0.86, 0.7]) {
+    fanScale = f;
+    for (let s = 13.5; s >= 11; s -= 0.5) { measure(s); if (fits()) break; }
+    if (fits()) break;
+  }
+  const boxH = textH + 41;
+  const fanH = 180 * fanScale;
+  const H = Math.max(640, Math.ceil(infoBottom + 24 + boxH + fanH + 8));
+
+  canvas.width = W * SCALE; canvas.height = H * SCALE;
+  ctx.scale(SCALE, SCALE);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#F8F6F3'; ctx.fillRect(0, 0, W, H);
+  const pill = (x, y, w, h, fill, stroke) => {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+  };
+  const line = (str, x, y, font, color, align = 'center') => {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(str, x, y);
+  };
+
+  // Header "My [carousel] Carousel"
+  if (icon) ctx.drawImage(icon, W / 2 - 36, 12, 72, 60);
+  line('My', W / 2 - 42, 44, '34px Sacramento, cursive', '#2c2c2a', 'right');
+  line('Carousel', W / 2 + 42, 44, '34px Sacramento, cursive', '#2c2c2a', 'left');
+
+  const titleFont = '700 24px "Plus Jakarta Sans", sans-serif';
+  titleLines.forEach((t, k) => line(t, W / 2, titleTop + 14 + k * 29, titleFont, '#2c2c2a'));
+  if (it.b.originYear) {
+    ctx.font = titleFont;
+    const lastW = ctx.measureText(titleLines[titleLines.length - 1]).width;
+    ctx.font = '600 10px Outfit, sans-serif';
+    const yw = ctx.measureText(String(it.b.originYear)).width + 14;
+    const yx = Math.min(W - yw - 4, W / 2 + lastW / 2 + 4), yy = titleTop + (titleLines.length - 1) * 29;
+    pill(yx, yy, yw, 16, accent);
+    line(String(it.b.originYear), yx + yw / 2, yy + 8.5, '600 10px Outfit, sans-serif', contrast);
+  }
+  line(wrapupFitLines(ctx, it.b.author || '', 300, 1)[0] || '', W / 2, authorY, '15px Outfit, sans-serif', deep);
+  if (pages) line(`${pages} pages`, W / 2, pagesY, '12px Outfit, sans-serif', '#5f5f66');
+
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = d => { const [y, m, dd] = d.split('-').map(Number); return `${dd} ${MON[m - 1]} ${y}`; };
+  if (endDate) {
+    const ranged = startDate && startDate <= endDate;
+    const n = ranged ? daysBetween(startDate, endDate) : 0;
+    const mid = ranged ? `${n} day${n === 1 ? '' : 's'}` : `Finished ${day(endDate)}`;
+    ctx.font = '500 12px Outfit, sans-serif';
+    const mw = ctx.measureText(mid).width + 22;
+    pill(W / 2 - mw / 2, dateY - 11, mw, 22, null, accent);
+    line(mid, W / 2, dateY + 0.5, '500 12px Outfit, sans-serif', deep);
+    let left = 24, right = W - 24;
+    if (ranged) {
+      ctx.font = '12px Outfit, sans-serif';
+      const a = day(startDate), b = day(endDate);
+      line(a, 24, dateY, '12px Outfit, sans-serif', '#5f5f66', 'left');
+      line(b, W - 24, dateY, '12px Outfit, sans-serif', '#5f5f66', 'right');
+      left += ctx.measureText(a).width + 8; right -= ctx.measureText(b).width + 8;
+    }
+    ctx.fillStyle = accent;
+    [[left, W / 2 - mw / 2 - 8], [W / 2 + mw / 2 + 8, right]].forEach(([a, b]) => { if (b > a) ctx.fillRect(a, dateY, b - a, 1); });
+  }
+
+  // What Stayed box, centred in the space that is left
+  const boxY = infoBottom + 24 + Math.max(0, (H - fanH - 8 - infoBottom - 24 - boxH) / 2);
+  ctx.beginPath(); ctx.roundRect(20, boxY, 320, boxH, 18);
+  ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = accent; ctx.lineWidth = 1; ctx.stroke();
+  ctx.font = '500 13px Outfit, sans-serif';
+  const hw = ctx.measureText('What Stayed').width + 32;
+  pill(W / 2 - hw / 2, boxY - 13, hw, 24, accent);
+  line('What Stayed', W / 2, boxY - 0.5, '500 13px Outfit, sans-serif', contrast);
+  ctx.font = serif(size); ctx.fillStyle = '#2c2c2a'; ctx.textAlign = 'left';
+  lines.forEach((l, k) => {
+    const y = boxY + 23 + k * lh + lh / 2 + quoteExtraBefore(lines, k, gap);
+    if (isParaEnd(lines, k)) ctx.fillText(l, 43, y); else drawJustified(ctx, l, 43, y, 274);
+  });
+
+  // Cover fan
+  ctx.save();
+  ctx.translate(W / 2, H); ctx.scale(fanScale, fanScale); ctx.translate(-W / 2, -180);
+  fan.forEach((f, k) => {
+    const d = f.d, a = Math.abs(d), img = covers[fan.indexOf(f)];
+    ctx.save();
+    ctx.translate(W / 2 + d * 68, 22 + a * a * 9 - (d ? 0 : 8) + 72);
+    ctx.rotate(d * 9 * Math.PI / 180);
+    if (img) drawQuoteShareCover(ctx, img, -48, -72, 96, 144);
+    else {
+      ctx.beginPath(); ctx.roundRect(-48, -72, 96, 144, 9); ctx.fillStyle = deep; ctx.fill();
+      ctx.font = '700 12px "Plus Jakarta Sans", sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center';
+      const t = wrapupFitLines(ctx, f.item.b.title, 80, 5);
+      t.forEach((x, n) => ctx.fillText(x, 0, (n - (t.length - 1) / 2) * 15));
+    }
+    if (f.item.rating) {
+      ctx.translate(19, -72);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(22, 0); ctx.lineTo(22, 34); ctx.lineTo(11, 28); ctx.lineTo(0, 34); ctx.fill();
+      line('\u2605', 11, 10, '11px sans-serif', '#EAB308');
+      line(f.item.rating.toFixed(1), 11, 21, '700 8.5px Outfit, sans-serif', '#2c2c2a');
+    }
+    ctx.restore();
+  });
+  ctx.restore();
+  return canvas;
+}
+
+function openCarouselShare(canvas, title, onClose) {
+  const el = document.createElement('div');
+  el.innerHTML = `<div class="modal" style="z-index:1100">
+    <div class="modal-inner">
+      <div class="modal-header"><h2>Share What Stayed</h2><button type="button" data-close aria-label="Close">${ICONS.x}</button></div>
+      <div class="modal-body" style="display:flex;flex-direction:column;align-items:center;">
+        <img src="${canvas.toDataURL('image/png')}" alt="What Stayed share preview" style="width:100%;max-width:300px;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,0.18);" />
+        <div class="achievement-actions"><div class="form-actions" style="margin:0;">
+          <button type="button" class="btn" data-save>${ICONS.download} Save image</button>
+          <button type="button" class="btn btn-primary" data-share>${ICONS.share} Share</button>
+        </div></div>
+      </div>
+    </div>
+  </div>`;
+  const fileName = () => {
+    const slug = String(title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'book';
+    return `what-stayed-${slug}-${Date.now()}.png`;
+  };
+  el.querySelector('[data-close]').onclick = onClose;
+  el.querySelector('[data-save]').onclick = () => canvas.toBlob(blob => downloadBlob(blob, fileName()), 'image/png');
+  el.querySelector('[data-share]').onclick = () => canvas.toBlob(async blob => {
+    const file = new File([blob], fileName(), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'What Stayed' }); } catch (err) { /* cancelled */ }
+    } else {
+      downloadBlob(blob, file.name);
+      alert("Sharing isn't supported here, so the image was downloaded instead — you can share it from your Gallery app.");
+    }
+  }, 'image/png');
+  document.body.appendChild(el);
+  return el;
 }
 
 function renderHome() {
@@ -4832,7 +5049,8 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
         document.fonts.load('500 30px Outfit'),
         document.fonts.load('600 20px Outfit'),
         document.fonts.load('italic 500 32px Outfit'),
-        document.fonts.load('italic 400 26px "Noto Serif"')
+        document.fonts.load('italic 400 26px "Noto Serif"'),
+        document.fonts.load('400 26px "Noto Serif"')
       ]);
     } catch (e) { /* fall back to whatever is available */ }
     const isYear = month == null;
@@ -5021,7 +5239,7 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
         const labLines = f => { const w = f.label.toUpperCase().split(' '); return w.length > 1 ? [w[0], w.slice(1).join(' ')] : w; };
         const lw = Math.ceil(Math.max(...facts.map(f => Math.max(...labLines(f).map(t => trackedW(t, 2))))));
         const rx = PX + padH + lw + 28, rw = PX + PW - padH - rx;
-        ctx.font = `italic 400 ${sz}px "Noto Serif", serif`;
+        ctx.font = `400 ${sz}px "Noto Serif", serif`;
         const rows = facts.map(f => { const cl = wrapupFitLines(ctx, f.comment, rw, 2); return { f, cl, ll: labLines(f), h: Math.max(nameH + 4 + cl.length * lh, labLines(f).length * labLh + 6) }; });
         const h = padV * 2 + rows.reduce((a2, r2) => a2 + r2.h, 0) + itemGap * (rows.length - 1);
         return { sz, vF, nameH, lh, labLh, fLab, rx, rw, rows, h };
@@ -5203,7 +5421,7 @@ function generateMonthlyWrapupCanvas(year, month, callback) {
           ctx.textAlign = 'left'; ctx.fillStyle = '#2c2c2a'; ctx.fillText(nm, F.rx, nb);
           const nw = ctx.measureText(nm).width;
           ctx.font = `400 ${F.sz - 2}px Outfit, sans-serif`; ctx.fillStyle = INK; ctx.fillText(suf, F.rx + nw, nb);
-          ctx.font = `italic 400 ${F.sz}px "Noto Serif", serif`; ctx.fillStyle = INK;
+          ctx.font = `400 ${F.sz}px "Noto Serif", serif`; ctx.fillStyle = INK;
           r2.cl.forEach((ln, i) => ctx.fillText(ln, F.rx, iy + F.nameH + 4 + Math.round(F.lh * 0.77) + i * F.lh));
           if (ri < F.rows.length - 1) {
             const ly = iy + r2.h + itemGap / 2;
@@ -5986,10 +6204,38 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
     // (which fills the whole canvas) is still used.
     if (n > 15) {
       const GRID_COLS = 5, GRID_N = 15;
-      const cvW = 148, cvH = 222, colPitch = 198, rowPitch = 345, gridLeft = 70, gridTop = 344;
+      const cvW = 148, cvH = 222, colPitch = 198, rowPitch = 322, gridLeft = 70;
       const topBooks = books.slice(0, GRID_N);
       const restBooks = books.slice(GRID_N);
       const topCovers = await Promise.all(topBooks.map(b => wrapupLoadImage(b.coverUrl)));
+
+      // ----- size the "Also finished" list first: biggest font that fits, long titles wrap to 2 lines -----
+      const rest = restBooks.length;
+      const colX = [96, 558], colW = 426, listH = 453, MORE = 34;
+      const layoutList = (T, count) => {
+        const A = Math.round(19 + (T - 22) * 0.5), rate = T - 3, res = 72 * rate / 19;
+        const lh = Math.round(T * 1.25), rows = Math.ceil(count / 2);
+        ctx.font = `700 ${T}px "Plus Jakarta Sans", sans-serif`;
+        const items = restBooks.slice(0, count).map(b => ({
+          b, lines: wrapupFitLines(ctx, b.title || 'Untitled', colW - ((Number(b.rating) || 0) > 0 ? res : 0), 2)
+        }));
+        const heights = Array.from({ length: rows }, (_, r) => {
+          const pair = [items[r], items[r + rows]].filter(Boolean);
+          return Math.max(...pair.map(it => it.lines.length)) * lh + Math.round(A * 1.4) + 12;
+        });
+        return { T, A, rate, lh, rows, items, heights, total: heights.reduce((a, h) => a + h, 0), count };
+      };
+      let list;
+      for (let T = 28; T >= 22; T--) { list = layoutList(T, rest); if (list.total <= listH) break; }
+      for (let c = rest - 1; list.total > listH - (list.count < rest ? MORE : 0) && c > 0; c--) list = layoutList(22, c);
+      const moreN = rest - list.count;
+      // few books left: spread the rows a little and move grid + card down so the bottom isn't empty
+      const spare = Math.max(0, listH - list.total - (moreN ? MORE : 0));
+      const extra = Math.min(16, Math.floor(spare / list.rows));
+      list.heights = list.heights.map(h => h + extra);
+      list.total += extra * list.rows;
+      const shift = Math.min(80, Math.floor((spare - extra * list.rows) / 2));
+      const gridTop = 344 + shift;
 
       topBooks.forEach((b, i) => {
         const x = gridLeft + (i % GRID_COLS) * colPitch;
@@ -6039,20 +6285,9 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
         ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', textW, 1)[0], mx, y + cvH + 31 + (tl2.length - 1) * 25 + 24);
       });
 
-      // ----- "ALSO FINISHED" card: two columns, one line per book -----
-      const rest = restBooks.length;
-      const cardX = 40, cardW = 1000, cardTop = 1420;
-      const listTop = 1463, listH = 368, BASE_PITCH = 64, MIN_PITCH = 52, MORE = 34;
-      let rows = Math.ceil(rest / 2);
-      let pitch = Math.min(BASE_PITCH, listH / rows);
-      let shownRest = rest;
-      if (pitch < MIN_PITCH) {
-        pitch = MIN_PITCH;
-        rows = Math.floor((listH - MORE) / pitch);
-        shownRest = rows * 2;
-      }
-      const moreN = rest - shownRest;
-      const cardH = listTop + rows * pitch + (moreN ? MORE : 0) + 16 - cardTop;
+      // ----- "ALSO FINISHED" card: two columns -----
+      const cardX = 40, cardW = 1000, cardTop = 1335 + shift, listTop = cardTop + 43;
+      const cardH = listTop + list.total + (moreN ? MORE : 0) + 16 - cardTop;
 
       ctx.fillStyle = 'rgba(70,60,50,0.07)';
       ctx.beginPath(); ctx.roundRect(cardX, cardTop, cardW, cardH, 28); ctx.fill();
@@ -6076,56 +6311,37 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       ctx.fillStyle = contrastRatioHex(accentTxt, pillBg) >= 4.5 ? accentTxt : bestTextOn(pillBg);
       drawTracked(divText, cx, cardTop + 7, divSp);
 
-      const colX = [96, 558], colW = 426;
-      const sf = Math.min(1, pitch / 58);
-      const shownBooks = restBooks.slice(0, shownRest);
-      // one font size per element for the whole card (title, author, rating never differ between rows)
-      const RATE_RES = 72 * sf;
-      const fitSize = (fam, weight, base, min, maxW, texts) => {
-        let size = base;
-        texts.forEach(t => {
-          ctx.font = `${weight} ${base}px ${fam}`;
-          const w = ctx.measureText(t.text).width;
-          const avail = maxW - (t.reserve || 0);
-          if (w > avail) size = Math.min(size, Math.floor(base * avail / w));
-        });
-        return Math.max(min, size);
-      };
-      const titleFs = fitSize('"Plus Jakarta Sans", sans-serif', 700, Math.round(22 * sf), Math.round(17 * sf), colW,
-        shownBooks.map(b => ({ text: b.title || 'Untitled', reserve: (Number(b.rating) || 0) > 0 ? RATE_RES : 0 })));
-      const authorFs = fitSize('Outfit, sans-serif', 500, Math.round(18 * sf), Math.round(15 * sf), colW,
-        shownBooks.map(b => ({ text: b.author || 'Unknown author' })));
-      const rateFs = Math.round(19 * sf);
-      shownBooks.forEach((b, i) => {
+      const { T, A, rate, lh, rows, heights } = list;
+      const sf = rate / 19;
+      list.items.forEach(({ b, lines }, i) => {
         const col = i < rows ? 0 : 1;
         const row = i - col * rows;
         const x0 = colX[col];
-        const top = listTop + row * pitch;
-        const rowTop = top + (pitch - 58 * sf) / 2;
-        const tBase = rowTop + 25 * sf;
-        const aBase = rowTop + 49 * sf;
+        const top = listTop + heights.slice(0, row).reduce((a, h) => a + h, 0);
+        const tBase = top + 6 + extra / 2 + T;
+        const aBase = tBase + (lines.length - 1) * lh + Math.round(A * 1.45);
         const rv = Number(b.rating) || 0;
         // rating: number right-aligned on the title line, star at a fixed spot so every row lines up
         if (rv > 0) {
           ctx.textAlign = 'right';
-          ctx.font = `700 ${rateFs}px Outfit, sans-serif`;
+          ctx.font = `700 ${rate}px Outfit, sans-serif`;
           ctx.fillStyle = '#CA8A04';
           ctx.fillText(rv.toFixed(1), x0 + colW, tBase);
           drawStar(x0 + colW - 52 * sf, tBase - 6 * sf, 9 * sf);
         }
         ctx.textAlign = 'left';
-        ctx.font = `700 ${titleFs}px "Plus Jakarta Sans", sans-serif`;
+        ctx.font = `700 ${T}px "Plus Jakarta Sans", sans-serif`;
         ctx.fillStyle = '#2c2c2a';
-        ctx.fillText(wrapupFitLines(ctx, b.title || 'Untitled', colW - (rv > 0 ? RATE_RES : 0), 1)[0], x0, tBase);
-        ctx.font = `500 ${authorFs}px Outfit, sans-serif`;
+        lines.forEach((l, li) => ctx.fillText(l, x0, tBase + li * lh));
+        ctx.font = `500 ${A}px Outfit, sans-serif`;
         ctx.fillStyle = '#62626B';
         ctx.fillText(wrapupFitLines(ctx, b.author || 'Unknown author', colW, 1)[0], x0, aBase);
-        if (row < rows - 1 && i < shownRest - 1) {
+        if (row < rows - 1 && i < list.count - 1) {
           ctx.save();
           ctx.strokeStyle = 'rgba(0,0,0,0.08)';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(x0, top + pitch); ctx.lineTo(x0 + colW, top + pitch);
+          ctx.moveTo(x0, top + heights[row]); ctx.lineTo(x0 + colW, top + heights[row]);
           ctx.stroke();
           ctx.restore();
         }
@@ -6135,7 +6351,7 @@ function generateYearlyBookListCanvas(year, callback, ranking) {
       if (moreN > 0) {
         ctx.font = '600 22px Outfit, sans-serif';
         ctx.fillStyle = accentTxt;
-        ctx.fillText(`+ ${moreN} more book${moreN === 1 ? '' : 's'}`, cx, listTop + rows * pitch + 26);
+        ctx.fillText(`+ ${moreN} more book${moreN === 1 ? '' : 's'}`, cx, listTop + list.total + 26);
       }
       ctx.font = '500 22px Outfit, sans-serif';
       ctx.fillStyle = '#A1A1AA';
