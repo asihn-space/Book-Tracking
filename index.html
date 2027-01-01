@@ -346,7 +346,7 @@
   .mc-screen, .mc-screen * { touch-action: pan-y; }
   .mc-screen > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; flex-shrink: 0; }
   .mc-head { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 14px 0; }
-  .mc-head h2 { display: grid; grid-template-columns: 1fr auto 1fr; width: 100%; align-items: center; column-gap: 6px; white-space: nowrap; }
+  .mc-head h2 { display: flex; justify-content: center; width: 100%; align-items: center; column-gap: 6px; white-space: nowrap; }
   .mc-head h2 > span:first-child { justify-self: end; }
   .mc-head h2 > span:last-child { justify-self: start; }
   .mc-head .mc-x { position: absolute; left: 8px; top: 10px; bottom: 0; margin: auto 0; color: var(--accent); }
@@ -364,7 +364,7 @@
   .mc-head .mc-share { position: absolute; right: 4px; top: 10px; bottom: 0; margin: auto 0; width: 34px; height: 34px; border: 0; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; background: var(--accent); color: var(--accent-contrast); }
   .mc-head .mc-share[hidden] { display: none; }
   .mc-share svg { width: 18px; height: 18px; }
-  @media (max-width: 380px) { .mc-head .mcg { width: 60px; height: 50px; } }
+  @media (max-width: 340px) { .mc-head .mcg { width: 60px; height: 50px; } }
   .mc-info { padding: 22px 24px 0; }
   .mc-title { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.2; }
   .mc-yr { position: relative; display: inline-block; width: 0; height: 0; vertical-align: baseline; }
@@ -2086,34 +2086,61 @@ async function generateCarouselShareCanvas(root, items, i) {
   const W = 360, SCALE = 3;
   ctx.textBaseline = 'middle';
 
-  ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
-  const titleLines = getWrappedLines(ctx, it.b.title, 270);
   const pages = Number(it.last.totalPages) || Number(it.b.totalPages) || 0;
   const { startDate, endDate } = it.last;
-  const titleTop = 82;
-  const authorY = titleTop + titleLines.length * 29 + 13;
-  const pagesY = authorY + 20;
-  const dateY = (pages ? pagesY : authorY) + 28;
-  const infoBottom = dateY + 12;
+  const H = 640; // always 9:16 (IG story)
+  const review = it.review.trim();
 
-  // Fit: the image is always 9:16 (IG story). Shrink the font, then the fan, then the font again.
-  const H = 640;
-  let size, lh, gap, lines, textH, fanScale;
-  const fits = () => infoBottom + 24 + textH + 41 + 180 * fanScale + 8 <= H;
-  const measure = s => {
-    size = s; lh = s * (s >= 12.5 ? 1.75 : s >= 10 ? 1.6 : 1.45); gap = s >= 12.5 ? 10 : s * 0.6;
+  // Two layouts: the normal one (like the screen), and a compact one for long reviews
+  // (smaller header, wider box, covers peeking from the bottom) so the text stays as big as possible
+  let C, titleFont, titleLines, titleTop, authorY, pagesY, dateY, infoBottom;
+  const header = compact => {
+    C = compact;
+    titleFont = `700 ${C ? 21 : 24}px "Plus Jakarta Sans", sans-serif`;
+    ctx.font = titleFont;
+    titleLines = getWrappedLines(ctx, it.b.title, 270);
+    titleTop = C ? 56 : 82;
+    authorY = titleTop + titleLines.length * (C ? 25 : 29) + (C ? 9 : 13);
+    pagesY = authorY + 20;
+    dateY = C ? authorY + 24 : (pages ? pagesY : authorY) + 28;
+    infoBottom = dateY + 11;
+  };
+  let size, lh, gap, lines, textH;
+  const measure = (s, ratio, g, width) => {
+    size = s; lh = s * ratio; gap = g;
     ctx.font = serif(s);
-    lines = getWrappedLinesNL(ctx, it.review.trim(), 274);
+    lines = getWrappedLinesNL(ctx, review, width);
     textH = lines.length * lh + quoteExtraTotal(lines, gap);
   };
-  for (const f of [0.86, 0.72, 0.6]) {
-    fanScale = f;
-    for (let s = 13.5; s >= 10; s -= 0.5) { measure(s); if (fits()) break; }
-    if (fits()) break;
+
+  header(false);
+  let fanScale = 0.86, fanH = 180 * fanScale, textW = 274;
+  let fits = false;
+  for (let s = 13.5; s >= 11 && !fits; s -= 0.5) {
+    measure(s, s >= 12.5 ? 1.75 : 1.6, s >= 12.5 ? 10 : 8, textW);
+    fits = infoBottom + 24 + textH + 41 + fanH + 8 <= H;
   }
-  for (let s = 9.5; s >= 4 && !fits(); s -= 0.5) measure(s);
-  const boxH = textH + 41;
-  const fanH = 180 * fanScale;
+  if (!fits) {
+    header(true);
+    fanScale = 0.8; fanH = 96; textW = 304;
+    const room = H - fanH - 6 - (infoBottom + 20) - 34;
+    // biggest font that fits with tight line spacing...
+    let lo = 4, hi = 13;
+    for (let k = 0; k < 14; k++) {
+      const mid = (lo + hi) / 2;
+      measure(mid, 1.4, mid * 0.55, textW);
+      if (textH <= room) lo = mid; else hi = mid;
+    }
+    // ...then give any leftover height back to the line spacing
+    let ratio = 1.4;
+    while (ratio < 1.7) {
+      measure(lo, ratio + 0.02, lo * 0.55, textW);
+      if (textH > room) break;
+      ratio += 0.02;
+    }
+    measure(lo, ratio, lo * 0.55, textW);
+  }
+  const padTop = C ? 20 : 23, boxH = textH + (C ? 34 : 41);
 
   canvas.width = W * SCALE; canvas.height = H * SCALE;
   ctx.scale(SCALE, SCALE);
@@ -2129,23 +2156,32 @@ async function generateCarouselShareCanvas(root, items, i) {
   };
 
   // Header "My [carousel] Carousel"
-  if (icon) ctx.drawImage(icon, W / 2 - 36, 12, 72, 60);
-  line('My', W / 2 - 42, 44, '34px Sacramento, cursive', '#2c2c2a', 'right');
-  line('Carousel', W / 2 + 42, 44, '34px Sacramento, cursive', '#2c2c2a', 'left');
+  const iw = C ? 48 : 72, headY = C ? 27 : 44, headFont = `${C ? 26 : 34}px Sacramento, cursive`;
+  // centre "My + carousel + Carousel" as one group (the words have very different widths)
+  ctx.font = headFont;
+  const myW = ctx.measureText('My').width, carW = ctx.measureText('Carousel').width;
+  const iconX = (W - (myW + iw + carW + 12)) / 2 + myW + 6;
+  if (icon) ctx.drawImage(icon, iconX, C ? 6 : 12, iw, iw * 5 / 6);
+  line('My', iconX - 6, headY, headFont, '#2c2c2a', 'right');
+  line('Carousel', iconX + iw + 6, headY, headFont, '#2c2c2a', 'left');
 
-  const titleFont = '700 24px "Plus Jakarta Sans", sans-serif';
-  titleLines.forEach((t, k) => line(t, W / 2, titleTop + 14 + k * 29, titleFont, '#2c2c2a'));
+  const tlh = C ? 25 : 29;
+  titleLines.forEach((t, k) => line(t, W / 2, titleTop + tlh / 2 + k * tlh, titleFont, '#2c2c2a'));
   if (it.b.originYear) {
     ctx.font = titleFont;
     const lastW = ctx.measureText(titleLines[titleLines.length - 1]).width;
     ctx.font = '600 10px Outfit, sans-serif';
     const yw = ctx.measureText(String(it.b.originYear)).width + 14;
-    const yx = Math.min(W - yw - 4, W / 2 + lastW / 2 + 4), yy = titleTop + (titleLines.length - 1) * 29;
+    const yx = Math.min(W - yw - 4, W / 2 + lastW / 2 + 4), yy = titleTop + (titleLines.length - 1) * tlh;
     pill(yx, yy, yw, 16, accent);
     line(String(it.b.originYear), yx + yw / 2, yy + 8.5, '600 10px Outfit, sans-serif', contrast);
   }
-  line(wrapupFitLines(ctx, it.b.author || '', 300, 1)[0] || '', W / 2, authorY, '15px Outfit, sans-serif', deep);
-  if (pages) line(`${pages} pages`, W / 2, pagesY, '12px Outfit, sans-serif', '#5f5f66');
+  const author = wrapupFitLines(ctx, it.b.author || '', C ? 230 : 300, 1)[0] || '';
+  if (C) line(author + (pages ? `  \u00B7  ${pages} pages` : ''), W / 2, authorY, '13px Outfit, sans-serif', deep);
+  else {
+    line(author, W / 2, authorY, '15px Outfit, sans-serif', deep);
+    if (pages) line(`${pages} pages`, W / 2, pagesY, '12px Outfit, sans-serif', '#5f5f66');
+  }
 
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const day = d => { const [y, m, dd] = d.split('-').map(Number); return `${dd} ${MON[m - 1]} ${y}`; };
@@ -2170,22 +2206,24 @@ async function generateCarouselShareCanvas(root, items, i) {
   }
 
   // What Stayed box, centred in the space that is left
-  const boxY = infoBottom + 24 + Math.max(0, (H - fanH - 8 - infoBottom - 24 - boxH) / 2);
-  ctx.beginPath(); ctx.roundRect(20, boxY, 320, boxH, 18);
+  const minTop = infoBottom + (C ? 20 : 24);
+  const boxY = minTop + Math.max(0, (H - fanH - (C ? 6 : 8) - minTop - boxH) / 2);
+  const boxX = C ? 12 : 20, textX = (W - textW) / 2;
+  ctx.beginPath(); ctx.roundRect(boxX, boxY, W - boxX * 2, boxH, 18);
   ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = accent; ctx.lineWidth = 1; ctx.stroke();
   ctx.font = '500 13px Outfit, sans-serif';
   const hw = ctx.measureText('What Stayed').width + 32;
-  pill(W / 2 - hw / 2, boxY - 13, hw, 24, accent);
-  line('What Stayed', W / 2, boxY - 0.5, '500 13px Outfit, sans-serif', contrast);
+  pill(W / 2 - hw / 2, boxY - 12, hw, 23, accent);
+  line('What Stayed', W / 2, boxY, '500 13px Outfit, sans-serif', contrast);
   ctx.font = serif(size); ctx.fillStyle = '#2c2c2a'; ctx.textAlign = 'left';
   lines.forEach((l, k) => {
-    const y = boxY + 23 + k * lh + lh / 2 + quoteExtraBefore(lines, k, gap);
-    if (isParaEnd(lines, k)) ctx.fillText(l, 43, y); else drawJustified(ctx, l, 43, y, 274);
+    const y = boxY + padTop + k * lh + lh / 2 + quoteExtraBefore(lines, k, gap);
+    if (isParaEnd(lines, k)) ctx.fillText(l, textX, y); else drawJustified(ctx, l, textX, y, textW);
   });
 
   // Cover fan
   ctx.save();
-  ctx.translate(W / 2, H); ctx.scale(fanScale, fanScale); ctx.translate(-W / 2, -180);
+  ctx.translate(W / 2, H); ctx.scale(fanScale, fanScale); ctx.translate(-W / 2, C ? -(14 + fanH / fanScale) : -180);
   fan.forEach((f, k) => {
     const d = f.d, a = Math.abs(d), img = covers[fan.indexOf(f)];
     ctx.save();
